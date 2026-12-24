@@ -9,6 +9,8 @@ remove approvals and signers.
 
 For anyone who has tried a Stellar app and wants to know what it can still do.
 
+**Live demo:** https://handsoff-weld.vercel.app (testnet). Paste any testnet address to look.
+
 ## What it shows
 
 | | Source | Can you remove it? |
