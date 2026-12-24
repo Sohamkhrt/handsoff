@@ -106,25 +106,32 @@ export async function confirmInBatches(
   readAllowance: (pair: Pair) => Promise<bigint>,
   batchSize = 20,
   onProgress: (checked: number) => void = () => {},
+  concurrency = 6,
 ): Promise<{ approvals: Approval[]; failed: Candidate[] }> {
   const approvals: Approval[] = [];
   const failed: Candidate[] = [];
-  for (let start = 0; start < candidates.length; start += batchSize) {
-    const batch = candidates.slice(start, start + batchSize);
-    const amounts = await readBatch(batch).catch(() => undefined);
-    if (!amounts || amounts.length !== batch.length) {
-      const single = await confirm(batch, readAllowance);
-      approvals.push(...single.approvals);
-      failed.push(...single.failed);
-    } else {
-      batch.forEach((c, i) => {
-        const amount = amounts[i];
-        if (amount === null || amount === undefined) failed.push(c);
-        else if (amount > 0n) approvals.push({ ...c, amount });
-      });
+  let next = 0;
+  let checked = 0;
+  const worker = async () => {
+    while (next < candidates.length) {
+      const batch = candidates.slice(next, next + batchSize);
+      next += batch.length;
+      const amounts = await readBatch(batch).catch(() => undefined);
+      if (!amounts || amounts.length !== batch.length) {
+        const single = await confirm(batch, readAllowance, 2);
+        approvals.push(...single.approvals);
+        failed.push(...single.failed);
+      } else {
+        batch.forEach((c, i) => {
+          const amount = amounts[i];
+          if (amount === null || amount === undefined) failed.push(c);
+          else if (amount > 0n) approvals.push({ ...c, amount });
+        });
+      }
+      onProgress((checked += batch.length));
     }
-    onProgress(start + batch.length);
-  }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
   approvals.sort((a, b) => pairKey(a).localeCompare(pairKey(b)));
   return { approvals, failed };
 }

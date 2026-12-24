@@ -169,7 +169,7 @@ async function loadAccountPowers(owner: string, current: number) {
   }
 }
 
-async function check(owner: string) {
+async function check(owner: string, keepStatus = false) {
   if (!StrKey.isValidEd25519PublicKey(owner)) {
     status("Enter an account address that starts with G.");
     return;
@@ -178,7 +178,7 @@ async function check(owner: string) {
   viewing = owner;
   approvals = [];
   selected.clear();
-  status("");
+  if (!keepStatus) status("");
   $("results").hidden = false;
   updateRevokeButton();
   await Promise.all([
@@ -194,8 +194,9 @@ async function change(action: () => Promise<string>, done: string) {
   revokeButton.disabled = true;
   try {
     const hash = await action();
-    await check(viewing);
+    // Report success first: the re-check of older approvals takes a while.
     status(done, hash);
+    await check(viewing, true);
   } catch (e) {
     status(errorText(e));
     updateRevokeButton();

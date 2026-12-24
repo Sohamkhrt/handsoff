@@ -53,7 +53,7 @@ npm run dev
 Paste any testnet address to look, or connect a wallet to make changes.
 
 No wallet with approvals? Create a demo one, then import the printed secret into
-your wallet (testnet keys only):
+a wallet such as Varial or xBull, set to testnet (testnet keys only):
 
 ```sh
 npm run demo                # create the wallet
