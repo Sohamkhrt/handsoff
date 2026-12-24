@@ -1,0 +1,18 @@
+:root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --warn: #c2410c; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1 { margin: 0; font-size: 2rem; }
+h2 { font-size: 1.1rem; margin-top: 2.5rem; }
+label { display: block; font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
+input:not([type="checkbox"]) { width: 100%; padding: 0.6rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+.row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.row input { flex: 1 1 18rem; }
+button { padding: 0.6rem 1rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.5; }
+ul { list-style: none; padding: 0; }
+li { display: flex; gap: 0.75rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.note, small { opacity: 0.75; font-size: 0.9rem; }
+.warn { color: var(--warn); font-weight: 600; }
+details { margin-top: 1.5rem; }

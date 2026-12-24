@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HandsOff: who can move your money on Stellar?</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>HandsOff</h1>
+        <p>See who can move your money on Stellar, and take that access back. <strong>Testnet only.</strong></p>
+      </header>
+
+      <form id="lookup">
+        <label for="address">Account address</label>
+        <div class="row">
+          <input id="address" placeholder="G…" autocomplete="off" spellcheck="false" required />
+          <button type="submit">Check</button>
+          <button type="button" id="connect">Connect wallet</button>
+        </div>
+      </form>
+
+      <p id="status" role="status"></p>
+
+      <div id="results" hidden>
+        <section>
+          <h2>Apps that can spend your tokens</h2>
+          <p class="note" id="coverage"></p>
+          <ul id="approvals"></ul>
+          <button type="button" id="revoke" disabled>Revoke selected</button>
+
+          <details>
+            <summary>Check an app that isn't listed</summary>
+            <form id="manual">
+              <label for="token">Token contract</label>
+              <input id="token" placeholder="C…" autocomplete="off" spellcheck="false" required />
+              <label for="spender">App or account you approved</label>
+              <input id="spender" placeholder="C… or G…" autocomplete="off" spellcheck="false" required />
+              <button type="submit">Check this one</button>
+            </form>
+          </details>
+        </section>
+
+        <section>
+          <h2>Other keys that can sign for you</h2>
+          <ul id="signers"></ul>
+        </section>
+
+        <section>
+          <h2>Issuers that can freeze or take back your assets</h2>
+          <p class="note">These powers belong to the asset. To give them up, sell or return the asset.</p>
+          <ul id="assets"></ul>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
