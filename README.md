@@ -26,6 +26,17 @@ For anyone who has tried a Stellar app and wants to know what it can still do.
 - **Classic (`G…`) accounts only.** Smart wallet (`C…`) signers and policies are
   not read yet.
 
+## Deployed contract (testnet)
+
+[`CDSLJXLNKNRIAMFCNV3XAVD52NZKEJCBQVD7NFHQQRQY4NXQLTQAZEET`](https://lab.stellar.org/r/testnet/contract/CDSLJXLNKNRIAMFCNV3XAVD52NZKEJCBQVD7NFHQQRQY4NXQLTQAZEET)
+
+| Step | Transaction |
+|---|---|
+| Upload wasm (hash `8bd4a8bc…d104`) | [288293be…](https://stellar.expert/explorer/testnet/tx/288293be752a084a41933c258662961d09c6fbd0b29b7a29aa103bf3ec487038) |
+| Deploy contract | [01eef46d…](https://stellar.expert/explorer/testnet/tx/01eef46dc5b99bbce0c046e2e470ae1623bcbcd75ab60114aebc26d589f13065) |
+| Revoke two approvals in one call | [8ab53b9a…](https://stellar.expert/explorer/testnet/tx/8ab53b9a1b81829d14d516ed0414bf9ee9d813ca0b07da1be9368e1b57d394b5) |
+| Remove an extra signing key | [6489a14f…](https://stellar.expert/explorer/testnet/tx/6489a14fc70100eea6baa95213aa520228d9de331bbe15df0f1fd4f6fbeef591) |
+
 ## How to run
 
 Needs Node 22.18 or later.
@@ -33,7 +44,7 @@ Needs Node 22.18 or later.
 ```sh
 cd web
 npm ci
-cp .env.example .env   # add the contract id from "Deployed contract"
+cp .env.example .env   # already points at the deployed contract
 npm run dev
 ```
 
@@ -43,8 +54,12 @@ No wallet with approvals? Create a demo one, then import the printed secret into
 your wallet (testnet keys only):
 
 ```sh
-npm run demo
+npm run demo                # create the wallet
+npm run demo -- --revoke    # also revoke everything, from the command line
 ```
+
+`--revoke` needs `VITE_REVOKE_CONTRACT_ID` exported in the shell. Behind an HTTP
+proxy, also set `NODE_USE_ENV_PROXY=1`.
 
 `npm run index` adds newly seen (token, app) pairs to the known list. Run it
 regularly so that approvals stay findable after the 7 days.

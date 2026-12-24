@@ -31,7 +31,8 @@ impl BatchRevoke {
     pub fn allowances(env: Env, owner: Address, grants: Vec<Grant>) -> Vec<Option<i128>> {
         let mut amounts = Vec::new(&env);
         for grant in grants.iter() {
-            let answer = token::Client::new(&env, &grant.token).try_allowance(&owner, &grant.spender);
+            let answer =
+                token::Client::new(&env, &grant.token).try_allowance(&owner, &grant.spender);
             amounts.push_back(match answer {
                 Ok(Ok(amount)) => Some(amount),
                 _ => None,

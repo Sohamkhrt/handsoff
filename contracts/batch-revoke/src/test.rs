@@ -36,7 +36,9 @@ fn revokes_every_grant_in_one_call() {
     let b = grant(&s, i128::MAX);
     let kept = grant(&s, 7);
 
-    let n = s.client.revoke(&s.owner, &vec![&s.env, a.clone(), b.clone()]);
+    let n = s
+        .client
+        .revoke(&s.owner, &vec![&s.env, a.clone(), b.clone()]);
 
     assert_eq!(n, 2);
     assert_eq!(allowance(&s, &a), 0);
@@ -50,7 +52,10 @@ fn needs_the_owners_authorization() {
     let a = grant(&s, 500);
     s.env.set_auths(&[]);
 
-    assert!(s.client.try_revoke(&s.owner, &vec![&s.env, a.clone()]).is_err());
+    assert!(s
+        .client
+        .try_revoke(&s.owner, &vec![&s.env, a.clone()])
+        .is_err());
     assert_eq!(allowance(&s, &a), 500);
 }
 
