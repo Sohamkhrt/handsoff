@@ -4,14 +4,109 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>HandsOff: who can move your money on Stellar?</title>
+    <meta name="description" content="See which apps, keys and issuers can move your money on Stellar, and take that access back." />
+    <script>
+      // Shared links open straight on the checker, without a flash of the home page.
+      if (/[?&](address|network)=/.test(location.search) || location.hash === "#check")
+        document.documentElement.classList.add("checking");
+    </script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <h1>HandsOff</h1>
-        <p>See who can move your money on Stellar, and take that access back.</p>
-      </header>
+    <header class="top">
+      <a class="brand" href="/"><span aria-hidden="true"></span>HandsOff</a>
+      <nav>
+        <a href="#how">How it works</a>
+        <a href="#limits">Limits</a>
+        <a href="https://github.com/Sohamkhrt/handsoff">GitHub</a>
+        <a class="button" href="#check">Check an account</a>
+      </nav>
+    </header>
+
+    <main id="home">
+      <section class="hero">
+        <div>
+          <p class="kicker">Stellar wallet checkup</p>
+          <h1>Who can move your money?</h1>
+          <p class="lede">HandsOff lists the apps, keys and asset issuers that have power over your Stellar account, says what to deal with first, and helps you take access back.</p>
+          <div class="actions">
+            <a class="button primary" href="#check">Check an account</a>
+            <button type="button" id="demo">Try an example</button>
+          </div>
+          <dl class="facts">
+            <div><dt>10</dt><dd>approvals revoked with one signature</dd></div>
+            <div><dt>2</dt><dd>networks: check mainnet, revoke on testnet</dd></div>
+            <div><dt>0</dt><dd>funds held by our contract</dd></div>
+          </dl>
+        </div>
+        <figure>
+          <svg class="orbit" viewBox="0 0 480 480" role="img" aria-label="Your wallet in the middle, circled by three orbits: apps, keys and issuers"><g class="field"><circle cx="24" cy="24" r="1.5"/><circle cx="24" cy="60" r="1.5"/><circle cx="24" cy="96" r="1.5"/><circle cx="24" cy="132" r="1.5"/><circle cx="24" cy="168" r="1.5"/><circle cx="24" cy="204" r="1.5"/><circle cx="24" cy="240" r="1.5"/><circle cx="24" cy="276" r="1.5"/><circle cx="24" cy="312" r="1.5"/><circle cx="24" cy="348" r="1.5"/><circle cx="24" cy="384" r="1.5"/><circle cx="24" cy="420" r="1.5"/><circle cx="24" cy="456" r="1.5"/><circle cx="60" cy="24" r="1.5"/><circle cx="60" cy="60" r="1.5"/><circle cx="60" cy="96" r="1.5"/><circle cx="60" cy="132" r="1.5"/><circle cx="60" cy="168" r="2.2"/><circle cx="60" cy="204" r="2.2"/><circle cx="60" cy="240" r="2.2"/><circle cx="60" cy="276" r="2.2"/><circle cx="60" cy="312" r="2.2"/><circle cx="60" cy="348" r="1.5"/><circle cx="60" cy="384" r="1.5"/><circle cx="60" cy="420" r="1.5"/><circle cx="60" cy="456" r="1.5"/><circle cx="96" cy="24" r="1.5"/><circle cx="96" cy="60" r="1.5"/><circle cx="96" cy="96" r="1.5"/><circle cx="96" cy="132" r="2.2"/><circle cx="96" cy="168" r="1.5"/><circle cx="96" cy="204" r="1.5"/><circle cx="96" cy="240" r="2.2"/><circle cx="96" cy="276" r="1.5"/><circle cx="96" cy="312" r="1.5"/><circle cx="96" cy="348" r="2.2"/><circle cx="96" cy="384" r="1.5"/><circle cx="96" cy="420" r="1.5"/><circle cx="96" cy="456" r="1.5"/><circle cx="132" cy="24" r="1.5"/><circle cx="132" cy="60" r="1.5"/><circle cx="132" cy="96" r="2.2"/><circle cx="132" cy="132" r="1.5"/><circle cx="132" cy="168" r="2.2"/><circle cx="132" cy="204" r="1.5"/><circle cx="132" cy="240" r="1.5"/><circle cx="132" cy="276" r="1.5"/><circle cx="132" cy="312" r="2.2"/><circle cx="132" cy="348" r="1.5"/><circle cx="132" cy="384" r="2.2"/><circle cx="132" cy="420" r="1.5"/><circle cx="132" cy="456" r="1.5"/><circle cx="168" cy="24" r="1.5"/><circle cx="168" cy="60" r="2.2"/><circle cx="168" cy="96" r="1.5"/><circle cx="168" cy="132" r="2.2"/><circle cx="168" cy="168" r="1.5"/><circle cx="168" cy="204" r="2.2"/><circle cx="168" cy="240" r="2.2"/><circle cx="168" cy="276" r="2.2"/><circle cx="168" cy="312" r="1.5"/><circle cx="168" cy="348" r="2.2"/><circle cx="168" cy="384" r="1.5"/><circle cx="168" cy="420" r="2.2"/><circle cx="168" cy="456" r="1.5"/><circle cx="204" cy="24" r="1.5"/><circle cx="204" cy="60" r="2.2"/><circle cx="204" cy="96" r="1.5"/><circle cx="204" cy="132" r="1.5"/><circle cx="204" cy="168" r="2.2"/><circle cx="204" cy="204" r="1.5"/><circle cx="204" cy="276" r="1.5"/><circle cx="204" cy="312" r="2.2"/><circle cx="204" cy="348" r="1.5"/><circle cx="204" cy="384" r="1.5"/><circle cx="204" cy="420" r="2.2"/><circle cx="204" cy="456" r="1.5"/><circle cx="240" cy="24" r="1.5"/><circle cx="240" cy="60" r="2.2"/><circle cx="240" cy="96" r="2.2"/><circle cx="240" cy="132" r="1.5"/><circle cx="240" cy="168" r="2.2"/><circle cx="240" cy="312" r="2.2"/><circle cx="240" cy="348" r="1.5"/><circle cx="240" cy="384" r="2.2"/><circle cx="240" cy="420" r="2.2"/><circle cx="240" cy="456" r="1.5"/><circle cx="276" cy="24" r="1.5"/><circle cx="276" cy="60" r="2.2"/><circle cx="276" cy="96" r="1.5"/><circle cx="276" cy="132" r="1.5"/><circle cx="276" cy="168" r="2.2"/><circle cx="276" cy="204" r="1.5"/><circle cx="276" cy="276" r="1.5"/><circle cx="276" cy="312" r="2.2"/><circle cx="276" cy="348" r="1.5"/><circle cx="276" cy="384" r="1.5"/><circle cx="276" cy="420" r="2.2"/><circle cx="276" cy="456" r="1.5"/><circle cx="312" cy="24" r="1.5"/><circle cx="312" cy="60" r="2.2"/><circle cx="312" cy="96" r="1.5"/><circle cx="312" cy="132" r="2.2"/><circle cx="312" cy="168" r="1.5"/><circle cx="312" cy="204" r="2.2"/><circle cx="312" cy="240" r="2.2"/><circle cx="312" cy="276" r="2.2"/><circle cx="312" cy="312" r="1.5"/><circle cx="312" cy="348" r="2.2"/><circle cx="312" cy="384" r="1.5"/><circle cx="312" cy="420" r="2.2"/><circle cx="312" cy="456" r="1.5"/><circle cx="348" cy="24" r="1.5"/><circle cx="348" cy="60" r="1.5"/><circle cx="348" cy="96" r="2.2"/><circle cx="348" cy="132" r="1.5"/><circle cx="348" cy="168" r="2.2"/><circle cx="348" cy="204" r="1.5"/><circle cx="348" cy="240" r="1.5"/><circle cx="348" cy="276" r="1.5"/><circle cx="348" cy="312" r="2.2"/><circle cx="348" cy="348" r="1.5"/><circle cx="348" cy="384" r="2.2"/><circle cx="348" cy="420" r="1.5"/><circle cx="348" cy="456" r="1.5"/><circle cx="384" cy="24" r="1.5"/><circle cx="384" cy="60" r="1.5"/><circle cx="384" cy="96" r="1.5"/><circle cx="384" cy="132" r="2.2"/><circle cx="384" cy="168" r="1.5"/><circle cx="384" cy="204" r="1.5"/><circle cx="384" cy="240" r="2.2"/><circle cx="384" cy="276" r="1.5"/><circle cx="384" cy="312" r="1.5"/><circle cx="384" cy="348" r="2.2"/><circle cx="384" cy="384" r="1.5"/><circle cx="384" cy="420" r="1.5"/><circle cx="384" cy="456" r="1.5"/><circle cx="420" cy="24" r="1.5"/><circle cx="420" cy="60" r="1.5"/><circle cx="420" cy="96" r="1.5"/><circle cx="420" cy="132" r="1.5"/><circle cx="420" cy="168" r="2.2"/><circle cx="420" cy="204" r="2.2"/><circle cx="420" cy="240" r="2.2"/><circle cx="420" cy="276" r="2.2"/><circle cx="420" cy="312" r="2.2"/><circle cx="420" cy="348" r="1.5"/><circle cx="420" cy="384" r="1.5"/><circle cx="420" cy="420" r="1.5"/><circle cx="420" cy="456" r="1.5"/><circle cx="456" cy="24" r="1.5"/><circle cx="456" cy="60" r="1.5"/><circle cx="456" cy="96" r="1.5"/><circle cx="456" cy="132" r="1.5"/><circle cx="456" cy="168" r="1.5"/><circle cx="456" cy="204" r="1.5"/><circle cx="456" cy="240" r="1.5"/><circle cx="456" cy="276" r="1.5"/><circle cx="456" cy="312" r="1.5"/><circle cx="456" cy="348" r="1.5"/><circle cx="456" cy="384" r="1.5"/><circle cx="456" cy="420" r="1.5"/><circle cx="456" cy="456" r="1.5"/></g><g class="ring apps"><circle class="track" cx="240" cy="240" r="78"/><circle class="sat" cx="313.3" cy="266.7" r="9"/><circle class="sat" cx="172.5" cy="279.0" r="6"/><circle class="sat" cx="233.2" cy="162.3" r="6"/></g><g class="ring keys"><circle class="track" cx="240" cy="240" r="134"/><circle class="sat" cx="349.8" cy="163.1" r="9"/><circle class="sat" cx="194.2" cy="365.9" r="6"/></g><g class="ring issuers"><circle class="track" cx="240" cy="240" r="190"/><circle class="sat" cx="349.0" cy="395.6" r="9"/><circle class="sat" cx="61.5" cy="175.0" r="6"/><circle class="sat" cx="289.2" cy="56.5" r="6"/></g><circle class="halo" cx="240" cy="240" r="34"/><circle class="core" cx="240" cy="240" r="15"/></svg>
+          <figcaption><span class="apps">Apps</span><span class="keys">Keys</span><span class="issuers">Issuers</span></figcaption>
+        </figure>
+      </section>
+
+      <section id="reach">
+        <h2>Three ways someone else can reach your money</h2>
+        <div class="reach">
+          <article class="apps">
+            <h3>Apps you approved</h3>
+            <p>An app you tried may still be allowed to spend your tokens, sometimes with no limit, long after you stopped using it.</p>
+            <p class="can">You can revoke these on testnet.</p>
+          </article>
+          <article class="keys">
+            <h3>Extra signing keys</h3>
+            <p>Another key added to your account may be able to sign payments on its own, without you.</p>
+            <p class="can">You can remove these on testnet.</p>
+          </article>
+          <article class="issuers">
+            <h3>Asset issuers</h3>
+            <p>Some assets let their issuer freeze your balance or take it back.</p>
+            <p class="can">These belong to the asset, so HandsOff shows them. To give them up, sell or return the asset.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="how">
+        <h2>How a check works</h2>
+        <ol class="steps">
+          <li><h3>Paste an address</h3><p>Looking needs no wallet and nothing is signed.</p></li>
+          <li><h3>HandsOff reads the network</h3><p>It searches the last few days of approvals and a list of known apps, then confirms each approval on-chain. It also reads your signing keys and your assets' issuers.</p></li>
+          <li><h3>See what matters first</h3><p>Each permission is marked high, medium or low. A key that can sign alone, or an approval with no limit, is high.</p></li>
+          <li><h3>Take access back</h3><p>Connect your testnet wallet, pick what to remove and sign. Your keys stay in your wallet.</p></li>
+        </ol>
+      </section>
+
+      <section class="split">
+        <div>
+          <h2>Also in the box</h2>
+          <ul>
+            <li>Read-only checks of mainnet accounts</li>
+            <li>A link you can share that opens the same check</li>
+            <li>Expiry dates for recent approvals</li>
+            <li>A manual check for any app that isn't listed</li>
+          </ul>
+        </div>
+        <div id="limits">
+          <h2>What it can't promise</h2>
+          <ul>
+            <li>Older approvals can be missed, because Stellar servers keep about 7 days of activity. The list of known mainnet apps is still short.</li>
+            <li>Smart wallet (C…) accounts are not supported.</li>
+            <li>The code has not been audited, and a low rating does not mean an app is safe.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Open source</h2>
+        <p>The revoke contract sets your allowances to zero in one signed call. It stores nothing and has no admin.</p>
+        <p><a href="https://github.com/Sohamkhrt/handsoff">Read the code on GitHub</a></p>
+        <p><a href="https://lab.stellar.org/r/testnet/contract/CDSLJXLNKNRIAMFCNV3XAVD52NZKEJCBQVD7NFHQQRQY4NXQLTQAZEET">See the contract on testnet</a></p>
+      </section>
+    </main>
+
+    <main id="checker">
+      <h1 class="page-title">Check an account</h1>
+      <p class="lede">See who can move your money, and take that access back.</p>
 
       <form id="lookup">
         <label for="network">Network</label>
@@ -63,6 +158,8 @@
         </section>
       </div>
     </main>
+
+    <footer>An independent hackathon project. Not affiliated with or endorsed by the Stellar Development Foundation or DoraHacks.</footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

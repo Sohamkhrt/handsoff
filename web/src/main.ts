@@ -323,6 +323,28 @@ $("manual").addEventListener("submit", async (event) => {
   }
 });
 
+/** The home page and the checker share one document, so old links keep working. */
+function showView() {
+  const { hash } = location;
+  // "#how" and "#limits" are places on the home page; with no hash, a shared link means the checker.
+  const linked = /[?&](address|network)=/.test(location.search);
+  const checking = hash === "#check" || (hash === "" && linked);
+  const root = document.documentElement;
+  const changed = root.classList.contains("checking") !== checking;
+  root.classList.toggle("checking", checking);
+  if (!changed) return;
+  if (checking || !hash) window.scrollTo(0, 0);
+  else document.querySelector(hash)?.scrollIntoView();
+}
+
+window.addEventListener("hashchange", showView);
+showView();
+
+$("demo").addEventListener("click", () => {
+  location.hash = "check";
+  $("example").click();
+});
+
 // A shared link carries the network and address to check.
 const params = new URLSearchParams(location.search);
 useNetwork(params.get("network") === "mainnet" ? "mainnet" : "testnet");
