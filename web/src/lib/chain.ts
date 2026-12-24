@@ -8,6 +8,7 @@ import {
   Operation,
   StrKey,
   TransactionBuilder,
+  type Transaction,
   nativeToScVal,
   rpc,
   scValToNative,
@@ -15,6 +16,8 @@ import {
 } from "@stellar/stellar-sdk";
 import type { ApproveEvent, EventSource, Pair } from "./approvals.ts";
 import type { Network } from "./config.ts";
+import { assertOnlyRevokes } from "./guard.ts";
+import { decodeAuth, type Authorization } from "./invocation.ts";
 import { withRetry } from "./retry.ts";
 import type { HorizonAccount, IssuerFlags, Signer } from "./powers.ts";
 
@@ -130,7 +133,12 @@ export function createChain(network: Network) {
     return (await horizon.loadAccount(issuer)).flags;
   }
 
-  async function submit(owner: string, operation: xdr.Operation, sign: Sign): Promise<string> {
+  async function submit(
+    owner: string,
+    operation: xdr.Operation,
+    sign: Sign,
+    verify?: (tx: Transaction) => void,
+  ): Promise<string> {
     const source = await server.getAccount(owner);
     const built = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: network.passphrase })
       .addOperation(operation)
@@ -139,6 +147,7 @@ export function createChain(network: Network) {
     // Classic operations need no simulation; contract calls need their footprint and auth.
     const isContractCall = built.operations[0]?.type === "invokeHostFunction";
     const tx = isContractCall ? await server.prepareTransaction(built) : built;
+    verify?.(tx);
     const signed = TransactionBuilder.fromXDR(await sign(tx.toXDR()), network.passphrase);
     const sent = await server.sendTransaction(signed);
     if (sent.status === "ERROR") throw new Error("The network rejected the transaction.");
@@ -149,9 +158,31 @@ export function createChain(network: Network) {
     return sent.hash;
   }
 
-  function revokeApprovals(contractId: string, owner: string, pairs: Pair[], sign: Sign): Promise<string> {
-    const op = new Contract(contractId).call("revoke", Address.fromString(owner).toScVal(), grantsToScVal(pairs));
-    return submit(owner, op, sign);
+  /** Zeroes approvals: many at once through the batch contract, or one by asking the token itself. */
+  function revokeApprovals(contractId: string | undefined, owner: string, pairs: Pair[], sign: Sign): Promise<string> {
+    const [first] = pairs;
+    if (!first || (!contractId && pairs.length > 1)) throw new Error("Pick one approval at a time on this network.");
+    const op = contractId
+      ? new Contract(contractId).call("revoke", Address.fromString(owner).toScVal(), grantsToScVal(pairs))
+      : new Contract(first.token).call(
+          "approve",
+          Address.fromString(owner).toScVal(),
+          Address.fromString(first.spender).toScVal(),
+          nativeToScVal(0n, { type: "i128" }),
+          nativeToScVal(0, { type: "u32" }),
+        );
+    return submit(owner, op, sign, (tx) => {
+      const [call] = tx.operations;
+      const auth = call?.type === "invokeHostFunction" ? decodeAuth(call.auth ?? []) : [];
+      assertOnlyRevokes(auth, { owner, pairs, batchContract: contractId }, BigInt(tx.fee));
+    });
+  }
+
+  /** Runs a contract call without submitting it, to see which permissions it would ask for. */
+  async function simulateAuth(tx: Transaction): Promise<Authorization[]> {
+    const sim = await withRetry(() => server.simulateTransaction(tx));
+    if (rpc.Api.isSimulationError(sim)) throw new Error("The trial run failed.");
+    return decodeAuth(sim.result?.auth ?? []);
   }
 
   function removeSigner(owner: string, signer: Signer, sign: Sign): Promise<string> {
@@ -176,6 +207,7 @@ export function createChain(network: Network) {
     issuerFlags,
     revokeApprovals,
     removeSigner,
+    simulateAuth,
   };
 }
 

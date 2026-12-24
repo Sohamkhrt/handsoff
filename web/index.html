@@ -7,8 +7,9 @@
     <meta name="description" content="See which apps, keys and issuers can move your money on Stellar, and take that access back." />
     <script>
       // Shared links open straight on the checker, without a flash of the home page.
-      if (/[?&](address|network)=/.test(location.search) || location.hash === "#check")
-        document.documentElement.classList.add("checking");
+      if (location.hash === "#inspect") document.documentElement.className = "inspecting";
+      else if (location.hash === "#check" || (!location.hash && /[?&](address|network)=/.test(location.search)))
+        document.documentElement.className = "checking";
     </script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -17,6 +18,7 @@
       <a class="brand" href="/"><span aria-hidden="true"></span>HandsOff</a>
       <nav>
         <a href="#how">How it works</a>
+        <a href="#inspect">Before you sign</a>
         <a href="#limits">Limits</a>
         <a href="https://github.com/Sohamkhrt/handsoff">GitHub</a>
         <a class="button" href="#check">Check an account</a>
@@ -80,6 +82,7 @@
         <div>
           <h2>Also in the box</h2>
           <ul>
+            <li><a href="#inspect">Check before you sign</a>: paste a transaction and read what access it gives away</li>
             <li>Read-only checks of mainnet accounts</li>
             <li>A link you can share that opens the same check</li>
             <li>Expiry dates for recent approvals</li>
@@ -157,6 +160,27 @@
           <ul id="assets"></ul>
         </section>
       </div>
+    </main>
+
+    <main id="inspect-page">
+      <h1 class="page-title">Check before you sign</h1>
+      <p class="lede">Paste the transaction an app wants you to sign. HandsOff says what it would let others do. Nothing is signed or sent.</p>
+      <form id="inspect-form">
+        <label for="xdr-network">Network</label>
+        <select id="xdr-network">
+          <option value="testnet">Testnet</option>
+          <option value="mainnet">Mainnet</option>
+        </select>
+        <label for="xdr">Transaction (XDR)</label>
+        <textarea id="xdr" rows="6" placeholder="AAAAAgAAAA…" spellcheck="false" required></textarea>
+        <div class="row">
+          <button type="submit">Explain it</button>
+          <button type="button" id="xdr-example">Try a risky example</button>
+        </div>
+      </form>
+      <p id="verdict" role="status"></p>
+      <ul id="findings"></ul>
+      <p class="note" id="xdr-source"></p>
     </main>
 
     <footer>An independent hackathon project. Not affiliated with or endorsed by the Stellar Development Foundation or DoraHacks.</footer>

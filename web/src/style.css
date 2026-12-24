@@ -17,7 +17,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.55 "Inter Tight Variable", system-ui, sans-serif; background: var(--bg); color: var(--text); }
-#checker { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+#checker, #inspect-page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
 #checker h2 { font-size: 1.15rem; font-weight: 500; margin-top: 2.5rem; }
 label { display: block; font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
 input:not([type="checkbox"]) { width: 100%; padding: 0.6rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
@@ -25,9 +25,9 @@ input:not([type="checkbox"]) { width: 100%; padding: 0.6rem; font: inherit; bord
 .row input { flex: 1 1 18rem; }
 button { padding: 0.6rem 1rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.5; }
-#checker ul { list-style: none; padding: 0; }
-#checker li { display: flex; gap: 0.75rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
-#checker li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#checker ul, #findings { list-style: none; padding: 0; }
+#checker li, #findings li { display: flex; gap: 0.75rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+#checker li > div, #findings li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .note, small { opacity: 0.75; font-size: 0.9rem; }
 details { margin-top: 1.5rem; }
 select { display: block; padding: 0.5rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
@@ -50,8 +50,9 @@ a { color: var(--lavender); }
 :focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 
 /* One document, two views. */
-#checker, html.checking #home { display: none; }
-html.checking #checker { display: block; }
+#checker, #inspect-page, html.checking #home, html.inspecting #home { display: none; }
+html.checking #checker, html.inspecting #inspect-page { display: block; }
+textarea { width: 100%; padding: 0.6rem; font: 0.85rem var(--mono); background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; resize: vertical; margin-bottom: 0.75rem; }
 
 .top, #home, footer { max-width: 72rem; margin: 0 auto; padding-inline: 1.25rem; }
 .top { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; justify-content: space-between; padding-block: 1.25rem; }

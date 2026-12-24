@@ -1,5 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
+import { $, el, row } from "./dom.ts";
 import { formatAmount, isUnlimited, short } from "./format.ts";
+import { setUpInspect } from "./inspect-view.ts";
 import { confirm, confirmInBatches, mergeCandidates, pairKey, recentCandidates, type Approval, type Candidate, type Pair } from "./lib/approvals.ts";
 import { createChain } from "./lib/chain.ts";
 import { EXAMPLE_ACCOUNT, NETWORKS, REVOKE_BATCH_SIZE, type NetworkId } from "./lib/config.ts";
@@ -18,7 +20,6 @@ let approvalLevels: Level[] | undefined;
 let signerLevels: Level[] | undefined;
 let latestLedger = 0;
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const addressInput = $<HTMLInputElement>("address");
 const revokeButton = $<HTMLButtonElement>("revoke");
 const networkSelect = $<HTMLSelectElement>("network");
@@ -30,27 +31,6 @@ let approvals: Approval[] = [];
 const selected = new Set<string>();
 /** Bumped on every new lookup so that slow, older lookups are discarded. */
 let lookup = 0;
-
-/** Token names and asset codes come from strangers, so text is never parsed as HTML. */
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = ""): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  node.className = className;
-  return node;
-}
-
-function row(title: string, detail: string, risk?: Risk, ...controls: HTMLElement[]): HTMLLIElement {
-  const li = el("li");
-  const body = el("div");
-  body.append(el("div", title), el("small", detail));
-  if (risk) {
-    const line = el("div");
-    line.append(el("span", risk.level, `badge ${risk.level}`), el("small", risk.reason));
-    body.append(line);
-  }
-  li.append(body, ...controls);
-  return li;
-}
 
 function status(message: string, hash?: string) {
   const node = $("status");
@@ -93,7 +73,7 @@ async function renderApprovals(current: number) {
       const box = el("input");
       box.type = "checkbox";
       box.checked = selected.has(pairKey(a));
-      box.disabled = !canChange() || !contractId;
+      box.disabled = !canChange();
       box.setAttribute("aria-label", `Select approval for ${short(a.spender)}`);
       box.addEventListener("change", () => {
         if (box.checked) selected.add(pairKey(a));
@@ -118,15 +98,20 @@ async function renderApprovals(current: number) {
   updateRevokeButton();
 }
 
+/** Without the batch contract, each approval is its own transaction. */
+const batchSize = () => (contractId ? REVOKE_BATCH_SIZE : 1);
+
 function updateRevokeButton() {
-  revokeButton.disabled = selected.size === 0 || !canChange() || !contractId;
+  revokeButton.disabled = selected.size === 0 || !canChange();
   revokeButton.textContent = !network.writable
     ? "Mainnet is check only"
     : !canChange()
       ? "Connect this wallet to revoke"
-      : selected.size > REVOKE_BATCH_SIZE
-        ? `Revoke the first ${REVOKE_BATCH_SIZE} selected`
-        : "Revoke selected";
+      : selected.size <= batchSize()
+        ? "Revoke selected"
+        : batchSize() === 1
+          ? `Revoke one of ${selected.size} selected`
+          : `Revoke the first ${batchSize()} selected`;
 }
 
 async function knownPairs(): Promise<Pair[]> {
@@ -247,15 +232,17 @@ async function change(action: () => Promise<string>, done: string) {
 
 function removeSigner(signer: Signer) {
   const owner = viewing;
-  return change(() => chain.removeSigner(owner, signer, (x) => sign(owner, x)), "Key removed.");
+  const { passphrase } = network;
+  return change(() => chain.removeSigner(owner, signer, (x) => sign(owner, x, passphrase)), "Key removed.");
 }
 
 revokeButton.addEventListener("click", () => {
   const owner = viewing;
   const contract = contractId;
-  const pairs = approvals.filter((a) => selected.has(pairKey(a))).slice(0, REVOKE_BATCH_SIZE);
-  if (!contract || pairs.length === 0) return;
-  void change(() => chain.revokeApprovals(contract, owner, pairs, (x) => sign(owner, x)), "Access revoked.");
+  const { passphrase } = network;
+  const pairs = approvals.filter((a) => selected.has(pairKey(a))).slice(0, batchSize());
+  if (pairs.length === 0) return;
+  void change(() => chain.revokeApprovals(contract, owner, pairs, (x) => sign(owner, x, passphrase)), "Access revoked.");
 });
 
 $("lookup").addEventListener("submit", (event) => {
@@ -268,6 +255,7 @@ function useNetwork(id: NetworkId) {
   chain = createChain(network);
   contractId = network.writable ? testnetContract : undefined;
   networkSelect.value = id;
+  networkSelect.options[1]!.text = NETWORKS.mainnet.writable ? "Mainnet: check and revoke" : "Mainnet: check only";
   $("connect").hidden = !network.writable;
   // Results from the other network would be misleading.
   lookup++;
@@ -323,22 +311,23 @@ $("manual").addEventListener("submit", async (event) => {
   }
 });
 
-/** The home page and the checker share one document, so old links keep working. */
+/** The home page, the checker and the transaction reader share one document, so old links keep working. */
 function showView() {
   const { hash } = location;
   // "#how" and "#limits" are places on the home page; with no hash, a shared link means the checker.
   const linked = /[?&](address|network)=/.test(location.search);
-  const checking = hash === "#check" || (hash === "" && linked);
+  const view = hash === "#inspect" ? "inspecting" : hash === "#check" || (hash === "" && linked) ? "checking" : "";
   const root = document.documentElement;
-  const changed = root.classList.contains("checking") !== checking;
-  root.classList.toggle("checking", checking);
+  const changed = root.className !== view;
+  root.className = view;
   if (!changed) return;
-  if (checking || !hash) window.scrollTo(0, 0);
+  if (view || !hash) window.scrollTo(0, 0);
   else document.querySelector(hash)?.scrollIntoView();
 }
 
 window.addEventListener("hashchange", showView);
 showView();
+setUpInspect();
 
 $("demo").addEventListener("click", () => {
   location.hash = "check";

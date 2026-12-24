@@ -16,6 +16,12 @@ export interface Network {
   concurrency: number;
 }
 
+/**
+ * Revoking on mainnet stays off until it has been tried with a real wallet.
+ * Set VITE_MAINNET_REVOKE=true to switch it on in a test build.
+ */
+const MAINNET_REVOKE = import.meta.env?.VITE_MAINNET_REVOKE === "true";
+
 export const NETWORKS: Record<NetworkId, Network> = {
   testnet: {
     id: "testnet",
@@ -34,7 +40,7 @@ export const NETWORKS: Record<NetworkId, Network> = {
     passphrase: Networks.PUBLIC,
     explorerTx: "https://stellar.expert/explorer/public/tx/",
     knownGrants: "known-grants.mainnet.json",
-    writable: false,
+    writable: MAINNET_REVOKE,
     concurrency: 2,
   },
 };

@@ -29,6 +29,29 @@ address. No wallet is needed to look.
 - **Shareable results.** The page address holds the network and account, so a
   link opens the same check.
 
+## Check before you sign
+
+Paste the transaction an app wants you to sign (base64 XDR) and HandsOff says in
+plain words what it gives away: spending approvals, including ones nested inside
+another call, transfers, new signing keys and account merges. If the transaction
+has no permissions attached yet, it asks the network for a trial run first.
+Nothing is signed or sent. Try the built-in risky example.
+
+It explains what a transaction asks for. It cannot say whether an app is honest.
+
+## Safety when revoking
+
+A token contract writes its own `approve`, so before the wallet is asked to sign,
+`web/src/lib/guard.ts` checks that the signature would authorize nothing but
+setting the chosen approvals to zero, at a fee under 2 XLM. Otherwise it stops.
+
+## Mainnet revoke (off by default)
+
+Revoking on mainnet calls the token's own `approve` with zero, one approval per
+transaction, so no contract of ours is deployed there. It has been built and run
+up to the signature, but never signed with a real wallet, so the public site keeps
+it off. To try it, build with `VITE_MAINNET_REVOKE=true`.
+
 ## Limits, stated plainly
 
 - **Older approvals can be missed.** Stellar RPC keeps events for about 7 days,
@@ -36,7 +59,7 @@ address. No wallet is needed to look.
   (token, app) pair is in the known list (`web/public/known-grants*.json`), or
   you add it by hand. The mainnet list is still short (about 100 pairs, against
   about 2,400 on testnet).
-- **Changes are testnet only.** Mainnet is check only. Nothing here is audited.
+- **Changes are testnet only** on the public site. Nothing here is audited.
 - **Risk levels are simple rules,** not a judgement about whether an app is safe.
 - **Classic (`G…`) accounts only.** Smart wallet (`C…`) signers and policies are
   not read yet.

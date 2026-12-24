@@ -15,10 +15,11 @@ export async function connect(): Promise<string> {
   return (await StellarWalletsKit.authModal()).address;
 }
 
-export async function sign(address: string, xdr: string): Promise<string> {
+export async function sign(address: string, xdr: string, networkPassphrase: string): Promise<string> {
+  StellarWalletsKit.setNetwork(networkPassphrase === NETWORKS.mainnet.passphrase ? Networks.PUBLIC : Networks.TESTNET);
   const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
     address,
-    networkPassphrase: NETWORKS.testnet.passphrase,
+    networkPassphrase,
   });
   return signedTxXdr;
 }
