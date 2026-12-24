@@ -1,16 +1,27 @@
 import { StrKey } from "@stellar/stellar-sdk";
-import { formatAmount, short } from "./format.ts";
+import { formatAmount, isUnlimited, short } from "./format.ts";
 import { confirm, confirmInBatches, mergeCandidates, pairKey, recentCandidates, type Approval, type Candidate, type Pair } from "./lib/approvals.ts";
-import * as chain from "./lib/chain.ts";
-import { EXPLORER_TX, REVOKE_BATCH_SIZE } from "./lib/config.ts";
+import { createChain } from "./lib/chain.ts";
+import { EXAMPLE_ACCOUNT, NETWORKS, REVOKE_BATCH_SIZE, type NetworkId } from "./lib/config.ts";
 import { assetPowers, extraSigners, type Signer } from "./lib/powers.ts";
+import { approvalRisk, assetRisk, expiresIn, signerRisk, summarize, type Level, type Risk } from "./lib/risk.ts";
 import { connect, sign } from "./wallet.ts";
 
-const contractId: string | undefined = import.meta.env.VITE_REVOKE_CONTRACT_ID;
+const testnetContract: string | undefined = import.meta.env.VITE_REVOKE_CONTRACT_ID;
+
+let network = NETWORKS.testnet;
+let chain = createChain(network);
+/** The batch contract exists on testnet only. */
+let contractId = testnetContract;
+/** Levels found by the current lookup; `undefined` until that part has loaded. */
+let approvalLevels: Level[] | undefined;
+let signerLevels: Level[] | undefined;
+let latestLedger = 0;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const addressInput = $<HTMLInputElement>("address");
 const revokeButton = $<HTMLButtonElement>("revoke");
+const networkSelect = $<HTMLSelectElement>("network");
 
 /** The connected wallet, if any. Changes are only offered for this account. */
 let wallet: string | undefined;
@@ -28,11 +39,15 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className 
   return node;
 }
 
-function row(title: string, detail: string, warning?: string, ...controls: HTMLElement[]): HTMLLIElement {
+function row(title: string, detail: string, risk?: Risk, ...controls: HTMLElement[]): HTMLLIElement {
   const li = el("li");
   const body = el("div");
   body.append(el("div", title), el("small", detail));
-  if (warning) body.append(el("div", warning, "warn"));
+  if (risk) {
+    const line = el("div");
+    line.append(el("span", risk.level, `badge ${risk.level}`), el("small", risk.reason));
+    body.append(line);
+  }
   li.append(body, ...controls);
   return li;
 }
@@ -42,7 +57,7 @@ function status(message: string, hash?: string) {
   node.textContent = message;
   if (hash) {
     const link = el("a", " View transaction");
-    link.href = EXPLORER_TX + hash;
+    link.href = network.explorerTx + hash;
     link.target = "_blank";
     link.rel = "noreferrer";
     node.append(link);
@@ -50,7 +65,23 @@ function status(message: string, hash?: string) {
 }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const canChange = () => wallet !== undefined && wallet === viewing;
+const canChange = () => network.writable && wallet !== undefined && wallet === viewing;
+
+const ORDER: Record<Level, number> = { high: 0, medium: 1, low: 2 };
+const byRisk = <T extends { risk: Risk }>(items: T[]) => items.sort((a, b) => ORDER[a.risk.level] - ORDER[b.risk.level]);
+
+/** Waits for both halves, so the summary never says "all clear" while still searching. */
+function renderSummary() {
+  const node = $("summary");
+  if (!approvalLevels || !signerLevels) {
+    node.className = "summary";
+    node.textContent = "Checking…";
+    return;
+  }
+  const summary = summarize(approvalLevels, signerLevels);
+  node.className = `summary ${summary.level}`;
+  node.textContent = summary.text;
+}
 
 async function renderApprovals(current: number) {
   const list = $("approvals");
@@ -58,6 +89,7 @@ async function renderApprovals(current: number) {
     approvals.map(async (a) => {
       const info = await chain.tokenInfo(viewing, a.token).catch(() => undefined);
       const amount = info ? formatAmount(a.amount, info.decimals) : `${a.amount} (smallest units)`;
+      const risk = approvalRisk(a.spender, info !== undefined && isUnlimited(a.amount, info.decimals));
       const box = el("input");
       box.type = "checkbox";
       box.checked = selected.has(pairKey(a));
@@ -68,31 +100,37 @@ async function renderApprovals(current: number) {
         else selected.delete(pairKey(a));
         updateRevokeButton();
       });
+      const expiry = a.liveUntil && latestLedger ? ` · ${expiresIn(a.liveUntil, latestLedger)}` : "";
       const li = row(
         `${short(a.spender)} can spend ${amount} ${info?.symbol ?? "of an unnamed token"}`,
-        `App ${a.spender} · token ${a.token}`,
-        amount === "Unlimited" ? "No limit on the amount" : undefined,
+        `App ${a.spender} · token ${a.token}${expiry}`,
+        risk,
       );
       li.prepend(box);
-      return li;
+      return { li, risk };
     }),
   );
   if (current !== lookup) return;
-  list.replaceChildren(...(items.length ? items : [row("No active approvals found", "See the coverage note above.")]));
+  approvalLevels = items.map((i) => i.risk.level);
+  const rows = byRisk(items).map((i) => i.li);
+  list.replaceChildren(...(rows.length ? rows : [row("No active approvals found", "See the coverage note above.")]));
+  renderSummary();
   updateRevokeButton();
 }
 
 function updateRevokeButton() {
   revokeButton.disabled = selected.size === 0 || !canChange() || !contractId;
-  revokeButton.textContent = !canChange()
-    ? "Connect this wallet to revoke"
-    : selected.size > REVOKE_BATCH_SIZE
-      ? `Revoke the first ${REVOKE_BATCH_SIZE} selected`
-      : "Revoke selected";
+  revokeButton.textContent = !network.writable
+    ? "Mainnet is check only"
+    : !canChange()
+      ? "Connect this wallet to revoke"
+      : selected.size > REVOKE_BATCH_SIZE
+        ? `Revoke the first ${REVOKE_BATCH_SIZE} selected`
+        : "Revoke selected";
 }
 
 async function knownPairs(): Promise<Pair[]> {
-  const res = await fetch(`${import.meta.env.BASE_URL}known-grants.json`);
+  const res = await fetch(`${import.meta.env.BASE_URL}${network.knownGrants}`);
   return res.ok ? ((await res.json()) as Pair[]) : [];
 }
 
@@ -100,9 +138,12 @@ async function loadApprovals(owner: string, current: number) {
   const coverage = $("coverage");
   coverage.textContent = "Searching the last few days of activity…";
   $("approvals").replaceChildren();
+  // Held locally so switching network mid-search cannot mix the two.
+  const contract = contractId;
   const read = (p: Pair) => chain.readAllowance(owner, p);
 
   const recent = await recentCandidates(chain.events, owner);
+  latestLedger = (await chain.events.ledgerRange()).latest;
   const first = await confirm(recent.candidates, read);
   if (current !== lookup) return;
   approvals = first.approvals;
@@ -115,16 +156,17 @@ async function loadApprovals(owner: string, current: number) {
     if (current === lookup) coverage.textContent = `Checked ${done} of ${extra.length} known apps for older approvals…`;
   };
   // With the contract deployed, many allowances are read per request.
-  const second = contractId
-    ? await confirmInBatches(extra, (pairs) => chain.readAllowances(contractId, owner, pairs), read, 20, progress)
+  const second = contract
+    ? await confirmInBatches(extra, (pairs) => chain.readAllowances(contract, owner, pairs), read, 20, progress)
     : await confirm(extra, read);
   if (current !== lookup) return;
   approvals = mergeCandidates(approvals, second.approvals) as Approval[];
   await renderApprovals(current);
 
+  const days = Math.max(1, Math.round(((latestLedger - recent.fromLedger) * 5) / 86_400));
   const failed = first.failed.length + second.failed.length;
   coverage.textContent =
-    `Searched activity since ledger ${recent.fromLedger} (about 7 days)` +
+    `Searched activity since ledger ${recent.fromLedger} (about ${days} days)` +
     `${recent.complete ? "" : ", but not all of it"}. Older approvals only show if the app is one of ` +
     `${known.length} on our list or you add it below, so this list may be incomplete.` +
     (failed ? ` ${failed} could not be checked.` : "");
@@ -140,30 +182,24 @@ async function loadAccountPowers(owner: string, current: number) {
     const powers = await assetPowers(account, chain.issuerFlags);
     if (current !== lookup) return;
 
-    const signerRows = extraSigners(account).map((s) => {
+    const signerItems = byRisk(extraSigners(account).map((signer) => ({ signer, risk: signerRisk(signer) })));
+    signerLevels = signerItems.map((i) => i.risk.level);
+    const signerRows = signerItems.map(({ signer, risk }) => {
       const remove = el("button", "Remove");
       remove.disabled = !canChange();
-      remove.addEventListener("click", () => removeSigner(s));
-      return row(
-        short(s.key),
-        `${s.key} · weight ${s.weight}`,
-        s.canPayAlone ? "Can move your funds on its own" : undefined,
-        remove,
-      );
+      remove.addEventListener("click", () => removeSigner(signer));
+      return row(short(signer.key), `${signer.key} · weight ${signer.weight}`, risk, remove);
     });
     signers.replaceChildren(...(signerRows.length ? signerRows : [row("None", "Only your own key can sign.")]));
+    renderSummary();
 
-    const assetRows = powers.map((p) => {
-      const can = [p.canFreeze && "freeze", p.canClawBack && "take back"].filter(Boolean).join(" and ");
-      return row(
-        `${p.balance} ${p.code}`,
-        `Issuer ${p.issuer}`,
-        p.frozen ? "Currently frozen" : `The issuer can ${can} this`,
-      );
-    });
+    const assetRows = byRisk(powers.map((power) => ({ power, risk: assetRisk(power) }))).map(({ power, risk }) =>
+      row(`${power.balance} ${power.code}`, `Issuer ${power.issuer}`, risk),
+    );
     assets.replaceChildren(...(assetRows.length ? assetRows : [row("None", "No issuer can freeze or take back what you hold.")]));
   } catch (e) {
     if (current !== lookup) return;
+    $("summary").textContent = "Could not check this account.";
     signers.replaceChildren(row("Could not load this account", errorText(e)));
     assets.replaceChildren(row("Could not load this account", errorText(e)));
   }
@@ -177,14 +213,20 @@ async function check(owner: string, keepStatus = false) {
   const current = ++lookup;
   viewing = owner;
   approvals = [];
+  approvalLevels = signerLevels = undefined;
+  latestLedger = 0;
   selected.clear();
   if (!keepStatus) status("");
   $("results").hidden = false;
+  history.replaceState(null, "", `?network=${network.id}&address=${owner}`);
+  renderSummary();
   updateRevokeButton();
   await Promise.all([
     loadAccountPowers(owner, current),
     loadApprovals(owner, current).catch((e) => {
-      if (current === lookup) $("coverage").textContent = `Could not finish the search: ${errorText(e)}`;
+      if (current !== lookup) return;
+      $("coverage").textContent = `Could not finish the search: ${errorText(e)}`;
+      $("summary").textContent = "The check did not finish, so this account may have more permissions.";
     }),
   ]);
 }
@@ -210,14 +252,47 @@ function removeSigner(signer: Signer) {
 
 revokeButton.addEventListener("click", () => {
   const owner = viewing;
+  const contract = contractId;
   const pairs = approvals.filter((a) => selected.has(pairKey(a))).slice(0, REVOKE_BATCH_SIZE);
-  if (!contractId || pairs.length === 0) return;
-  void change(() => chain.revokeApprovals(contractId, owner, pairs, (x) => sign(owner, x)), "Access revoked.");
+  if (!contract || pairs.length === 0) return;
+  void change(() => chain.revokeApprovals(contract, owner, pairs, (x) => sign(owner, x)), "Access revoked.");
 });
 
 $("lookup").addEventListener("submit", (event) => {
   event.preventDefault();
   void check(addressInput.value.trim());
+});
+
+function useNetwork(id: NetworkId) {
+  network = NETWORKS[id];
+  chain = createChain(network);
+  contractId = network.writable ? testnetContract : undefined;
+  networkSelect.value = id;
+  $("connect").hidden = !network.writable;
+  // Results from the other network would be misleading.
+  lookup++;
+  $("results").hidden = true;
+  status("");
+}
+
+networkSelect.addEventListener("change", () => {
+  useNetwork(networkSelect.value === "mainnet" ? "mainnet" : "testnet");
+  if (addressInput.value.trim()) void check(addressInput.value.trim());
+});
+
+$("example").addEventListener("click", () => {
+  useNetwork("testnet");
+  addressInput.value = EXAMPLE_ACCOUNT;
+  void check(EXAMPLE_ACCOUNT);
+});
+
+$("share").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    status("Link copied.");
+  } catch {
+    status("Copy the address from your browser's address bar.");
+  }
 });
 
 $("connect").addEventListener("click", async () => {
@@ -247,3 +322,12 @@ $("manual").addEventListener("submit", async (event) => {
     status("Found it and added it to the list.");
   }
 });
+
+// A shared link carries the network and address to check.
+const params = new URLSearchParams(location.search);
+useNetwork(params.get("network") === "mainnet" ? "mainnet" : "testnet");
+const shared = params.get("address");
+if (shared) {
+  addressInput.value = shared;
+  void check(shared);
+}

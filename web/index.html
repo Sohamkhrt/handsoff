@@ -10,21 +10,29 @@
     <main>
       <header>
         <h1>HandsOff</h1>
-        <p>See who can move your money on Stellar, and take that access back. <strong>Testnet only.</strong></p>
+        <p>See who can move your money on Stellar, and take that access back.</p>
       </header>
 
       <form id="lookup">
+        <label for="network">Network</label>
+        <select id="network">
+          <option value="testnet">Testnet: check and revoke</option>
+          <option value="mainnet">Mainnet: check only</option>
+        </select>
         <label for="address">Account address</label>
         <div class="row">
           <input id="address" placeholder="G…" autocomplete="off" spellcheck="false" required />
           <button type="submit">Check</button>
           <button type="button" id="connect">Connect wallet</button>
         </div>
+        <p class="note">No wallet? <button type="button" id="example" class="link">Try an example account</button></p>
       </form>
 
       <p id="status" role="status"></p>
 
       <div id="results" hidden>
+        <p id="summary" class="summary"></p>
+        <p class="note"><button type="button" id="share" class="link">Copy a link to this check</button></p>
         <section>
           <h2>Apps that can spend your tokens</h2>
           <p class="note" id="coverage"></p>

@@ -7,10 +7,9 @@
  */
 import { Address, Asset, AuthClawbackEnabledFlag, AuthRevocableFlag, Contract, Keypair, Operation, TransactionBuilder, nativeToScVal } from "@stellar/stellar-sdk";
 import { confirm, recentCandidates } from "../src/lib/approvals.ts";
-import * as chain from "../src/lib/chain.ts";
-import { NETWORK_PASSPHRASE } from "../src/lib/config.ts";
+import { NETWORKS } from "../src/lib/config.ts";
 import { extraSigners } from "../src/lib/powers.ts";
-import { deployAsset, fundedKey, send } from "./testnet.ts";
+import { chain, deployAsset, fundedKey, send } from "./testnet.ts";
 
 const [owner, issuer, app1, app2] = await Promise.all([fundedKey(), fundedKey(), fundedKey(), fundedKey()]);
 const helper = Keypair.random();
@@ -31,7 +30,7 @@ const approve = (spender: string, amount: bigint) =>
     Address.fromString(owner.publicKey()).toScVal(),
     Address.fromString(spender).toScVal(),
     nativeToScVal(amount, { type: "i128" }),
-    nativeToScVal(sequence + 500_000, { type: "u32" }),
+    nativeToScVal(sequence + 3_000_000, { type: "u32" }),
   );
 console.log("approval 1:", await send(owner, approve(app1.publicKey(), 250_0000000n)));
 console.log("approval 2:", await send(owner, approve(app2.publicKey(), 2n ** 126n)));
@@ -46,7 +45,7 @@ if (process.argv.includes("--revoke")) {
   if (!contractId) throw new Error("Set VITE_REVOKE_CONTRACT_ID first.");
   const me = owner.publicKey();
   const sign = async (x: string) => {
-    const tx = TransactionBuilder.fromXDR(x, NETWORK_PASSPHRASE);
+    const tx = TransactionBuilder.fromXDR(x, NETWORKS.testnet.passphrase);
     tx.sign(owner);
     return tx.toXDR();
   };

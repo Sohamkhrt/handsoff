@@ -1,7 +1,11 @@
 /** Helpers for the testnet scripts. Never use these keys for anything real. */
 import { Asset, BASE_FEE, Keypair, Operation, TransactionBuilder, rpc, type xdr } from "@stellar/stellar-sdk";
-import { server } from "../src/lib/chain.ts";
-import { NETWORK_PASSPHRASE } from "../src/lib/config.ts";
+import { createChain } from "../src/lib/chain.ts";
+import { NETWORKS } from "../src/lib/config.ts";
+
+export const chain = createChain(NETWORKS.testnet);
+const { server } = chain;
+const NETWORK_PASSPHRASE = NETWORKS.testnet.passphrase;
 
 export async function fundedKey(): Promise<Keypair> {
   const key = Keypair.random();

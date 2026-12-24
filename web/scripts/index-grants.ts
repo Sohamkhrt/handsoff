@@ -1,14 +1,17 @@
 /**
- * Rebuilds public/known-grants.json: every (token, spender) pair seen in an
+ * Rebuilds the known-grants list (`npm run index`, or `npm run index -- mainnet`): every (token, spender) pair seen in an
  * approve event that the RPC server still holds. New pairs are added to the
  * existing list, so running this regularly builds up older history.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { xdr, Address, scValToNative } from "@stellar/stellar-sdk";
 import { cursorLedger, pairKey, type Pair } from "../src/lib/approvals.ts";
-import { server } from "../src/lib/chain.ts";
+import { createChain } from "../src/lib/chain.ts";
+import { EXAMPLE_ACCOUNT, NETWORKS } from "../src/lib/config.ts";
 
-const file = new URL("../public/known-grants.json", import.meta.url);
+const network = NETWORKS[process.argv[2] === "mainnet" ? "mainnet" : "testnet"];
+const { server, readAllowance } = createChain(network);
+const file = new URL(`../public/${network.knownGrants}`, import.meta.url);
 const known = new Map<string, Pair>();
 try {
   for (const p of JSON.parse(await readFile(file, "utf8")) as Pair[]) known.set(pairKey(p), p);
@@ -38,6 +41,26 @@ for (let pages = 1; pages <= 2000; pages++) {
   if (pages % 25 === 0) console.log(`page ${pages}, ledger ${cursorLedger(page.cursor)}, ${known.size} pairs`);
   page = await server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
 }
+// Some contracts emit "approve" but their allowance() is not a token allowance.
+// Drop those, one probe per token. Network errors keep the token on the list.
+const probes = new Map<string, Pair>();
+for (const p of known.values()) probes.set(p.token, p);
+const notTokens = new Set<string>();
+const queue = [...probes.values()];
+await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    for (let p = queue.shift(); p; p = queue.shift()) {
+      try {
+        await readAllowance(EXAMPLE_ACCOUNT, p);
+      } catch (e) {
+        if (e instanceof Error && e.message === "allowance() did not return an integer") notTokens.add(p.token);
+      }
+    }
+  }),
+);
+for (const [key, p] of known) if (notTokens.has(p.token)) known.delete(key);
+console.log(`dropped ${notTokens.size} contracts that are not tokens`);
+
 const list = [...known.values()].sort((a, b) => pairKey(a).localeCompare(pairKey(b)));
 await writeFile(file, `${JSON.stringify(list)}\n`);
 console.log(`${list.length} pairs written`);

@@ -14,98 +14,14 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import type { ApproveEvent, EventSource, Pair } from "./approvals.ts";
-import { HORIZON_URL, NETWORK_PASSPHRASE, RPC_URL } from "./config.ts";
+import type { Network } from "./config.ts";
 import type { HorizonAccount, IssuerFlags, Signer } from "./powers.ts";
 
-export const server = new rpc.Server(RPC_URL);
-export const horizon = new Horizon.Server(HORIZON_URL);
-
 const approveTopic = xdr.ScVal.scvSymbol("approve").toXDR("base64");
-
-export const events: EventSource = {
-  async ledgerRange() {
-    const h = await server.getHealth();
-    return { oldest: h.oldestLedger, latest: h.latestLedger };
-  },
-  async approveEvents(owner, from) {
-    const ownerTopic = Address.fromString(owner).toScVal().toXDR("base64");
-    const res = await server.getEvents({
-      ...from,
-      filters: [{ type: "contract", topics: [[approveTopic, ownerTopic, "**"]] }],
-      limit: 1000,
-    });
-    const decoded: ApproveEvent[] = [];
-    for (const e of res.events) {
-      const [, fromVal, spenderVal] = e.topic;
-      if (!e.contractId || !fromVal || !spenderVal) continue;
-      // Any contract can emit an "approve" event, so ignore shapes we don't know.
-      try {
-        const value: unknown = scValToNative(e.value);
-        const liveUntil = Array.isArray(value) && typeof value[1] === "number" ? value[1] : undefined;
-        decoded.push({
-          token: e.contractId.contractId(),
-          from: Address.fromScVal(fromVal).toString(),
-          spender: Address.fromScVal(spenderVal).toString(),
-          liveUntil,
-        });
-      } catch {
-        continue;
-      }
-    }
-    return { events: decoded, cursor: res.cursor };
-  },
-};
-
-/** Calls a read-only contract function by simulating it. */
-async function view(source: string, contractId: string, fn: string, ...args: xdr.ScVal[]): Promise<unknown> {
-  const tx = new TransactionBuilder(new Account(source, "0"), {
-    fee: BASE_FEE,
-    networkPassphrase: NETWORK_PASSPHRASE,
-  })
-    .addOperation(new Contract(contractId).call(fn, ...args))
-    .setTimeout(30)
-    .build();
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim) || !sim.result) throw new Error(`${fn} failed on ${contractId}`);
-  return scValToNative(sim.result.retval);
-}
-
-export async function readAllowance(owner: string, pair: Pair): Promise<bigint> {
-  const amount = await view(
-    owner,
-    pair.token,
-    "allowance",
-    Address.fromString(owner).toScVal(),
-    Address.fromString(pair.spender).toScVal(),
-  );
-  if (typeof amount !== "bigint") throw new Error("allowance() did not return an integer");
-  return amount;
-}
-
-/** Reads many allowances in one simulation through the batch-revoke contract. */
-export async function readAllowances(contractId: string, owner: string, pairs: Pair[]): Promise<(bigint | null)[]> {
-  const amounts = await view(owner, contractId, "allowances", Address.fromString(owner).toScVal(), grantsToScVal(pairs));
-  if (!Array.isArray(amounts)) throw new Error("allowances() did not return a list");
-  return amounts.map((a) => (typeof a === "bigint" ? a : null));
-}
 
 export interface TokenInfo {
   symbol: string;
   decimals: number;
-}
-
-export async function tokenInfo(owner: string, token: string): Promise<TokenInfo> {
-  const [symbol, decimals] = await Promise.all([view(owner, token, "symbol"), view(owner, token, "decimals")]);
-  // Stellar Asset Contracts report "native" for XLM.
-  return { symbol: symbol === "native" ? "XLM" : String(symbol), decimals: Number(decimals) };
-}
-
-export async function loadAccount(address: string): Promise<HorizonAccount> {
-  return (await horizon.loadAccount(address)) as unknown as HorizonAccount;
-}
-
-export async function issuerFlags(issuer: string): Promise<IssuerFlags> {
-  return (await horizon.loadAccount(issuer)).flags;
 }
 
 export type Sign = (xdrBase64: string) => Promise<string>;
@@ -119,38 +35,139 @@ export function grantsToScVal(pairs: Pair[]): xdr.ScVal {
   );
 }
 
-async function submit(owner: string, operation: xdr.Operation, sign: Sign): Promise<string> {
-  const source = await server.getAccount(owner);
-  const built = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
-    .addOperation(operation)
-    .setTimeout(120)
-    .build();
-  // Classic operations need no simulation; contract calls need their footprint and auth.
-  const isContractCall = built.operations[0]?.type === "invokeHostFunction";
-  const tx = isContractCall ? await server.prepareTransaction(built) : built;
-  const signed = TransactionBuilder.fromXDR(await sign(tx.toXDR()), NETWORK_PASSPHRASE);
-  const sent = await server.sendTransaction(signed);
-  if (sent.status === "ERROR") throw new Error("The network rejected the transaction.");
-  const done = await server.pollTransaction(sent.hash, { attempts: 30 });
-  if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
-    throw new Error(`Transaction ${sent.hash} did not succeed (${done.status}).`);
+/** All reads and writes for one network. */
+export function createChain(network: Network) {
+  const server = new rpc.Server(network.rpcUrl);
+  const horizon = new Horizon.Server(network.horizonUrl);
+
+  const events: EventSource = {
+    async ledgerRange() {
+      const h = await server.getHealth();
+      return { oldest: h.oldestLedger, latest: h.latestLedger };
+    },
+    async approveEvents(owner, from) {
+      const ownerTopic = Address.fromString(owner).toScVal().toXDR("base64");
+      const res = await server.getEvents({
+        ...from,
+        filters: [{ type: "contract", topics: [[approveTopic, ownerTopic, "**"]] }],
+        limit: 1000,
+      });
+      const decoded: ApproveEvent[] = [];
+      for (const e of res.events) {
+        const [, fromVal, spenderVal] = e.topic;
+        if (!e.contractId || !fromVal || !spenderVal) continue;
+        // Any contract can emit an "approve" event, so ignore shapes we don't know.
+        try {
+          const value: unknown = scValToNative(e.value);
+          const liveUntil = Array.isArray(value) && typeof value[1] === "number" ? value[1] : undefined;
+          decoded.push({
+            token: e.contractId.contractId(),
+            from: Address.fromScVal(fromVal).toString(),
+            spender: Address.fromScVal(spenderVal).toString(),
+            liveUntil,
+          });
+        } catch {
+          continue;
+        }
+      }
+      return { events: decoded, cursor: res.cursor };
+    },
+  };
+
+  /** Calls a read-only contract function by simulating it. */
+  async function view(source: string, contractId: string, fn: string, ...args: xdr.ScVal[]): Promise<unknown> {
+    const tx = new TransactionBuilder(new Account(source, "0"), {
+      fee: BASE_FEE,
+      networkPassphrase: network.passphrase,
+    })
+      .addOperation(new Contract(contractId).call(fn, ...args))
+      .setTimeout(30)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim) || !sim.result) throw new Error(`${fn} failed on ${contractId}`);
+    return scValToNative(sim.result.retval);
   }
-  return sent.hash;
+
+  async function readAllowance(owner: string, pair: Pair): Promise<bigint> {
+    const amount = await view(
+      owner,
+      pair.token,
+      "allowance",
+      Address.fromString(owner).toScVal(),
+      Address.fromString(pair.spender).toScVal(),
+    );
+    if (typeof amount !== "bigint") throw new Error("allowance() did not return an integer");
+    return amount;
+  }
+
+  /** Reads many allowances in one simulation through the batch-revoke contract. */
+  async function readAllowances(contractId: string, owner: string, pairs: Pair[]): Promise<(bigint | null)[]> {
+    const amounts = await view(owner, contractId, "allowances", Address.fromString(owner).toScVal(), grantsToScVal(pairs));
+    if (!Array.isArray(amounts)) throw new Error("allowances() did not return a list");
+    return amounts.map((a) => (typeof a === "bigint" ? a : null));
+  }
+
+  async function tokenInfo(owner: string, token: string): Promise<TokenInfo> {
+    const [symbol, decimals] = await Promise.all([view(owner, token, "symbol"), view(owner, token, "decimals")]);
+    // Stellar Asset Contracts report "native" for XLM.
+    return { symbol: symbol === "native" ? "XLM" : String(symbol), decimals: Number(decimals) };
+  }
+
+  async function loadAccount(address: string): Promise<HorizonAccount> {
+    return (await horizon.loadAccount(address)) as unknown as HorizonAccount;
+  }
+
+  async function issuerFlags(issuer: string): Promise<IssuerFlags> {
+    return (await horizon.loadAccount(issuer)).flags;
+  }
+
+  async function submit(owner: string, operation: xdr.Operation, sign: Sign): Promise<string> {
+    const source = await server.getAccount(owner);
+    const built = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: network.passphrase })
+      .addOperation(operation)
+      .setTimeout(120)
+      .build();
+    // Classic operations need no simulation; contract calls need their footprint and auth.
+    const isContractCall = built.operations[0]?.type === "invokeHostFunction";
+    const tx = isContractCall ? await server.prepareTransaction(built) : built;
+    const signed = TransactionBuilder.fromXDR(await sign(tx.toXDR()), network.passphrase);
+    const sent = await server.sendTransaction(signed);
+    if (sent.status === "ERROR") throw new Error("The network rejected the transaction.");
+    const done = await server.pollTransaction(sent.hash, { attempts: 30 });
+    if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      throw new Error(`Transaction ${sent.hash} did not succeed (${done.status}).`);
+    }
+    return sent.hash;
+  }
+
+  function revokeApprovals(contractId: string, owner: string, pairs: Pair[], sign: Sign): Promise<string> {
+    const op = new Contract(contractId).call("revoke", Address.fromString(owner).toScVal(), grantsToScVal(pairs));
+    return submit(owner, op, sign);
+  }
+
+  function removeSigner(owner: string, signer: Signer, sign: Sign): Promise<string> {
+    const weight = 0;
+    // The three signer kinds are typed separately by the SDK, so build each operation on its own.
+    const op =
+      signer.type === "sha256_hash"
+        ? Operation.setOptions({ signer: { sha256Hash: StrKey.decodeSha256Hash(signer.key), weight } })
+        : signer.type === "preauth_tx"
+          ? Operation.setOptions({ signer: { preAuthTx: StrKey.decodePreAuthTx(signer.key), weight } })
+          : Operation.setOptions({ signer: { ed25519PublicKey: signer.key, weight } });
+    return submit(owner, op, sign);
+  }
+
+  return {
+    server,
+    events,
+    readAllowance,
+    readAllowances,
+    tokenInfo,
+    loadAccount,
+    issuerFlags,
+    revokeApprovals,
+    removeSigner,
+  };
 }
 
-export function revokeApprovals(contractId: string, owner: string, pairs: Pair[], sign: Sign): Promise<string> {
-  const op = new Contract(contractId).call("revoke", Address.fromString(owner).toScVal(), grantsToScVal(pairs));
-  return submit(owner, op, sign);
-}
-
-export function removeSigner(owner: string, signer: Signer, sign: Sign): Promise<string> {
-  const weight = 0;
-  // The three signer kinds are typed separately by the SDK, so build each operation on its own.
-  const op =
-    signer.type === "sha256_hash"
-      ? Operation.setOptions({ signer: { sha256Hash: StrKey.decodeSha256Hash(signer.key), weight } })
-      : signer.type === "preauth_tx"
-        ? Operation.setOptions({ signer: { preAuthTx: StrKey.decodePreAuthTx(signer.key), weight } })
-        : Operation.setOptions({ signer: { ed25519PublicKey: signer.key, weight } });
-  return submit(owner, op, sign);
-}
+export type Chain = ReturnType<typeof createChain>;

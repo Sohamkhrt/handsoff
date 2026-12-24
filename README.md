@@ -4,12 +4,13 @@
 
 Apps ask for token approvals, wallets gain extra signing keys, and some assets
 can be frozen or taken back by their issuer. Most people cannot see any of this.
-HandsOff shows it on one screen for any testnet account, and lets the owner
-remove approvals and signers.
+HandsOff shows it on one screen for any mainnet or testnet account, ranks what
+to deal with first, and on testnet lets the owner remove approvals and signers.
 
 For anyone who has tried a Stellar app and wants to know what it can still do.
 
-**Live demo:** https://handsoff-weld.vercel.app (testnet). Paste any testnet address to look.
+**Live demo:** https://handsoff-weld.vercel.app. Press **Try an example account**, or paste any
+address. No wallet is needed to look.
 
 ## What it shows
 
@@ -19,12 +20,24 @@ For anyone who has tried a Stellar app and wants to know what it can still do.
 | Extra signing keys | Horizon account signers | Yes |
 | Issuer freeze and clawback powers | Issuer account flags and your trustlines | No, they belong to the asset |
 
+## What else it does
+
+- **Says what to fix first.** Each permission is marked high, medium or low by
+  fixed rules in `web/src/lib/risk.ts`: a key that can sign alone or an approval
+  with no limit is high. Approvals seen recently also show when they expire.
+- **Checks mainnet, read only.** Nothing is signed or sent on mainnet.
+- **Shareable results.** The page address holds the network and account, so a
+  link opens the same check.
+
 ## Limits, stated plainly
 
 - **Older approvals can be missed.** Stellar RPC keeps events for about 7 days,
   and an approval can last about 6 months. Older ones are found only if the
-  (token, app) pair is in `web/public/known-grants.json`, or you add it by hand.
-- **Testnet only.** Not tested on mainnet and not audited.
+  (token, app) pair is in the known list (`web/public/known-grants*.json`), or
+  you add it by hand. The mainnet list is still short (about 100 pairs, against
+  about 2,400 on testnet).
+- **Changes are testnet only.** Mainnet is check only. Nothing here is audited.
+- **Risk levels are simple rules,** not a judgement about whether an app is safe.
 - **Classic (`G…`) accounts only.** Smart wallet (`C…`) signers and policies are
   not read yet.
 
@@ -50,7 +63,7 @@ cp .env.example .env   # already points at the deployed contract
 npm run dev
 ```
 
-Paste any testnet address to look, or connect a wallet to make changes.
+Paste any address to look, or connect a testnet wallet to make changes.
 
 No wallet with approvals? Create a demo one, then import the printed secret into
 a wallet such as Varial or xBull, set to testnet (testnet keys only):
@@ -63,7 +76,7 @@ npm run demo -- --revoke    # also revoke everything, from the command line
 `--revoke` needs `VITE_REVOKE_CONTRACT_ID` exported in the shell. Behind an HTTP
 proxy, also set `NODE_USE_ENV_PROXY=1`.
 
-`npm run index` adds newly seen (token, app) pairs to the known list. Run it
+`npm run index` (or `npm run index -- mainnet`) adds newly seen (token, app) pairs to the known list. Run it
 regularly so that approvals stay findable after the 7 days.
 
 ## Contract

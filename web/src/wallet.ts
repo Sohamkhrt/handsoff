@@ -4,7 +4,7 @@ import { FreighterModule } from "@creit.tech/stellar-wallets-kit/modules/freight
 import { LobstrModule } from "@creit.tech/stellar-wallets-kit/modules/lobstr";
 import { xBullModule } from "@creit.tech/stellar-wallets-kit/modules/xbull";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
-import { NETWORK_PASSPHRASE } from "./lib/config.ts";
+import { NETWORKS } from "./lib/config.ts";
 
 StellarWalletsKit.init({
   modules: [new FreighterModule(), new xBullModule(), new AlbedoModule(), new LobstrModule()],
@@ -18,7 +18,7 @@ export async function connect(): Promise<string> {
 export async function sign(address: string, xdr: string): Promise<string> {
   const { signedTxXdr } = await StellarWalletsKit.signTransaction(xdr, {
     address,
-    networkPassphrase: NETWORK_PASSPHRASE,
+    networkPassphrase: NETWORKS.testnet.passphrase,
   });
   return signedTxXdr;
 }

@@ -1,4 +1,4 @@
-:root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --warn: #c2410c; }
+:root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
@@ -14,5 +14,14 @@ ul { list-style: none; padding: 0; }
 li { display: flex; gap: 0.75rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
 li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .note, small { opacity: 0.75; font-size: 0.9rem; }
-.warn { color: var(--warn); font-weight: 600; }
 details { margin-top: 1.5rem; }
+select { display: block; padding: 0.5rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+button.link { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }
+.summary { padding: 0.75rem 1rem; border: 1px solid var(--line); border-left-width: 6px; border-radius: 6px; font-weight: 600; }
+.summary.high { border-left-color: #dc2626; }
+.summary.medium { border-left-color: #d97706; }
+.summary.low { border-left-color: #16a34a; }
+.badge { display: inline-block; margin-right: 0.5rem; padding: 0 0.4rem; border-radius: 4px; border: 1px solid currentColor; font-size: 0.75rem; text-transform: uppercase; }
+.badge.high { color: #dc2626; }
+.badge.medium { color: #d97706; }
+.badge.low { color: #16a34a; }
