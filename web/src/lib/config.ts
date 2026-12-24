@@ -12,6 +12,8 @@ export interface Network {
   knownGrants: string;
   /** Changes are only offered where the app has been tested with real transactions. */
   writable: boolean;
+  /** Allowances read at once. Kept low where the public server is strict. */
+  concurrency: number;
 }
 
 export const NETWORKS: Record<NetworkId, Network> = {
@@ -23,6 +25,7 @@ export const NETWORKS: Record<NetworkId, Network> = {
     explorerTx: "https://stellar.expert/explorer/testnet/tx/",
     knownGrants: "known-grants.json",
     writable: true,
+    concurrency: 6,
   },
   mainnet: {
     id: "mainnet",
@@ -32,6 +35,7 @@ export const NETWORKS: Record<NetworkId, Network> = {
     explorerTx: "https://stellar.expert/explorer/public/tx/",
     knownGrants: "known-grants.mainnet.json",
     writable: false,
+    concurrency: 2,
   },
 };
 

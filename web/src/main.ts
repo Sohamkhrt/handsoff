@@ -144,7 +144,7 @@ async function loadApprovals(owner: string, current: number) {
 
   const recent = await recentCandidates(chain.events, owner);
   latestLedger = (await chain.events.ledgerRange()).latest;
-  const first = await confirm(recent.candidates, read);
+  const first = await confirm(recent.candidates, read, network.concurrency);
   if (current !== lookup) return;
   approvals = first.approvals;
   await renderApprovals(current);
@@ -158,7 +158,7 @@ async function loadApprovals(owner: string, current: number) {
   // With the contract deployed, many allowances are read per request.
   const second = contract
     ? await confirmInBatches(extra, (pairs) => chain.readAllowances(contract, owner, pairs), read, 20, progress)
-    : await confirm(extra, read);
+    : await confirm(extra, read, network.concurrency);
   if (current !== lookup) return;
   approvals = mergeCandidates(approvals, second.approvals) as Approval[];
   await renderApprovals(current);

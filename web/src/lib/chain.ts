@@ -15,6 +15,7 @@ import {
 } from "@stellar/stellar-sdk";
 import type { ApproveEvent, EventSource, Pair } from "./approvals.ts";
 import type { Network } from "./config.ts";
+import { withRetry } from "./retry.ts";
 import type { HorizonAccount, IssuerFlags, Signer } from "./powers.ts";
 
 const approveTopic = xdr.ScVal.scvSymbol("approve").toXDR("base64");
@@ -42,16 +43,18 @@ export function createChain(network: Network) {
 
   const events: EventSource = {
     async ledgerRange() {
-      const h = await server.getHealth();
+      const h = await withRetry(() => server.getHealth());
       return { oldest: h.oldestLedger, latest: h.latestLedger };
     },
     async approveEvents(owner, from) {
       const ownerTopic = Address.fromString(owner).toScVal().toXDR("base64");
-      const res = await server.getEvents({
-        ...from,
-        filters: [{ type: "contract", topics: [[approveTopic, ownerTopic, "**"]] }],
-        limit: 1000,
-      });
+      const res = await withRetry(() =>
+        server.getEvents({
+          ...from,
+          filters: [{ type: "contract", topics: [[approveTopic, ownerTopic, "**"]] }],
+          limit: 1000,
+        }),
+      );
       const decoded: ApproveEvent[] = [];
       for (const e of res.events) {
         const [, fromVal, spenderVal] = e.topic;
@@ -83,7 +86,7 @@ export function createChain(network: Network) {
       .addOperation(new Contract(contractId).call(fn, ...args))
       .setTimeout(30)
       .build();
-    const sim = await server.simulateTransaction(tx);
+    const sim = await withRetry(() => server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim) || !sim.result) throw new Error(`${fn} failed on ${contractId}`);
     return scValToNative(sim.result.retval);
   }
@@ -107,10 +110,16 @@ export function createChain(network: Network) {
     return amounts.map((a) => (typeof a === "bigint" ? a : null));
   }
 
+  const tokens = new Map<string, TokenInfo>();
+
   async function tokenInfo(owner: string, token: string): Promise<TokenInfo> {
+    const cached = tokens.get(token);
+    if (cached) return cached;
     const [symbol, decimals] = await Promise.all([view(owner, token, "symbol"), view(owner, token, "decimals")]);
     // Stellar Asset Contracts report "native" for XLM.
-    return { symbol: symbol === "native" ? "XLM" : String(symbol), decimals: Number(decimals) };
+    const info = { symbol: symbol === "native" ? "XLM" : String(symbol), decimals: Number(decimals) };
+    tokens.set(token, info);
+    return info;
   }
 
   async function loadAccount(address: string): Promise<HorizonAccount> {
