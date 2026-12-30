@@ -20,7 +20,7 @@ body { margin: 0; font: 16px/1.55 "Inter Tight Variable", system-ui, sans-serif;
 #checker, #inspect-page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
 #checker h2 { font-size: 1.15rem; font-weight: 500; margin-top: 2.5rem; }
 label { display: block; font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
-input:not([type="checkbox"]) { width: 100%; padding: 0.6rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+input:not([type="checkbox"], [type="radio"]) { width: 100%; padding: 0.6rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
 .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .row input { flex: 1 1 18rem; }
 button { padding: 0.6rem 1rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
@@ -296,3 +296,74 @@ dialog form { margin-bottom: 0.75rem; }
 [hidden] { display: none !important; }
 .stage p:empty, #stamp:empty { display: none; }
 .top nav button.link { color: var(--muted); text-decoration: none; }
+
+/* Navigation, menu and pages */
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 0.5rem; top: 0.5rem; z-index: 50; padding: 0.5rem 0.8rem; background: var(--purple); color: #fff; border-radius: 6px; }
+.menu { position: relative; margin: 0; }
+.menu summary { cursor: pointer; color: var(--muted); list-style: none; }
+.menu summary::after { content: " ▾"; }
+.menu[open] > div { position: absolute; right: 0; top: 2rem; z-index: 45; display: grid; gap: 0.5rem; width: 13rem; padding: 0.9rem; background: #221d3d; border: 1px solid var(--violet); border-radius: 10px; }
+.menu label { margin: 0; }
+.top nav .menu .toggle { text-align: left; }
+#watch-page, #rescue-page, #help-page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: none; }
+html.watching #home, html.rescuing #home, html.helping #home { display: none; }
+html.watching #watch-page, html.rescuing #rescue-page, html.helping #help-page { display: block; }
+#watch-page ul, ul.notes, #checker ul { list-style: none; padding: 0; }
+#watched li, ul.notes li { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+#watched li > div, ul.notes li > div { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.news { display: block; color: #f0b04a; opacity: 1; }
+.about { display: block; }
+footer a { color: inherit; }
+pre { overflow-x: auto; padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; font: 0.82rem/1.6 var(--mono); }
+code { font-family: var(--mono); font-size: 0.9em; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+thead th { color: var(--muted); }
+#help-page h2 { font-weight: 500; margin-top: 2.5rem; }
+fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 0.8rem 1rem; }
+fieldset label { display: flex; gap: 0.5rem; }
+.rescue { padding: 0; list-style: none; counter-reset: rescue; }
+.rescue li { counter-increment: rescue; position: relative; padding: 1rem 0 1rem 3rem; border-bottom: 1px solid var(--line); }
+.rescue li::before { content: counter(rescue); position: absolute; left: 0; top: 1rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--violet); font: 600 1rem var(--mono); }
+.rescue li.done::before { content: "✓"; border-color: #5fd08a; color: #5fd08a; }
+.rescue h3 { margin: 0; font-size: 1.1rem; font-weight: 500; }
+.rescue p { margin: 0.35rem 0; color: var(--muted); }
+
+/* Tabs on the checker and on "Before you sign" */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 1.75rem 0 0.5rem; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--violet); color: var(--text); }
+#next { margin-top: 1.5rem; }
+#next h2 { margin: 0 0 0.5rem; }
+#next ol { margin: 0; padding-left: 1.2rem; }
+#next li { margin-bottom: 0.35rem; }
+.toolbar { justify-content: flex-start; margin-top: 1rem; }
+.toolbar > * { padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+#recent button { margin-right: 0.5rem; }
+.editor { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.5rem; align-items: end; margin-top: 0.5rem; }
+.editor label { margin: 0; }
+#preview { background: var(--panel); border-color: var(--violet); text-align: left; }
+#preview::backdrop { background: rgb(0 0 0 / 0.8); }
+#preview h2 { color: var(--text); font-size: 1.4rem; }
+#preview li { margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+@media (max-width: 34rem) {
+  .editor { grid-template-columns: 1fr; }
+  #checker li { flex-wrap: wrap; }
+  #checker li > div { flex-basis: 12rem; }
+}
+
+[data-motion="off"] *, [data-motion="off"] *::before, [data-motion="off"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+@media print {
+  .top, footer, #lookup, .toolbar, .tabs, #wash, #status, #revoke, details, .tools, #replay-button, #takeaway, .gauge, #orbit-mine, #picked, #checker button { display: none !important; }
+  :root { color-scheme: light; --bg: #fff; --panel: #fff; --text: #000; --muted: #333; --line: #bbb; --lavender: #333; }
+  body { background: #fff; color: #000; }
+  [role="tabpanel"][hidden] { display: block !important; }
+  .stage, .summary { background: none !important; border: 1px solid #bbb; }
+  * { animation: none !important; }
+}
+#checker #next li { display: list-item; padding: 0; border: 0; }
+#checker .summary { margin-bottom: 0; }
+input[type="radio"], input[type="checkbox"] { flex: none; accent-color: var(--violet); }
+.tools label input { margin: 0; }

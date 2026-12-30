@@ -1,25 +1,41 @@
 import { StrKey } from "@stellar/stellar-sdk";
-import { $, el, row } from "./dom.ts";
+import { directory, knownPairs } from "./directory.ts";
+import { $, download, el, fill, link, row, setUpTabs, store, stored } from "./dom.ts";
 import { formatAmount, isUnlimited, short } from "./format.ts";
 import { wash } from "./effects.ts";
-import { play, shred, still, toggleSounds } from "./flair.ts";
+import { play, shred, still } from "./flair.ts";
+import { knownKeys, showHealth, showRules, showWarnings } from "./health-view.ts";
+import { setUpHelp } from "./help-view.ts";
 import { setUpHero } from "./hero.ts";
 import { setUpInspect } from "./inspect-view.ts";
 import { setUpLearn } from "./learn.ts";
+import { nextSteps } from "./lib/advice.ts";
 import { confirm, confirmInBatches, mergeCandidates, pairKey, recentCandidates, type Approval, type Candidate, type Pair } from "./lib/approvals.ts";
 import { createChain } from "./lib/chain.ts";
-import { EXAMPLE_ACCOUNT, NETWORKS, REVOKE_BATCH_SIZE, type NetworkId } from "./lib/config.ts";
+import { EXAMPLE_ACCOUNT, EXAMPLE_SMART_WALLET, NETWORKS, REVOKE_BATCH_SIZE, type NetworkId } from "./lib/config.ts";
+import { appName, type Directory } from "./lib/directory.ts";
+import { reminder, toCsv } from "./lib/exports.ts";
+import type { Offer } from "./lib/health.ts";
+import { fetchPast, type Past } from "./lib/history.ts";
+import { approvalItem, assetItem, ruleItem, signerItem } from "./lib/items.ts";
 import { assetPowers, extraSigners, type Signer } from "./lib/powers.ts";
 import { approvalRisk, assetRisk, signerRisk, summarize, type Level, type Risk } from "./lib/risk.ts";
+import { isAddress } from "./lib/scan.ts";
 import type { Item } from "./lib/score.ts";
+import { resolveName } from "./lib/toml.ts";
 import { createPracticeWallet, type Practice } from "./practice.ts";
+import { setUpPrefs } from "./prefs.ts";
+import { approve } from "./preview.ts";
+import { setUpRescue, updateRescue } from "./rescue-view.ts";
+import { setUpSend } from "./send-view.ts";
 import { present, resetStage, setUpStage } from "./stage.ts";
 import { connect, sign } from "./wallet.ts";
+import { setUpWatch, watch } from "./watch-view.ts";
 
 const testnetContract: string | undefined = import.meta.env.VITE_REVOKE_CONTRACT_ID;
 
 let network = NETWORKS.testnet;
-let chain = createChain(network);
+let chain = createChain(network, { approve });
 /** The batch contract exists on testnet only. */
 let contractId = testnetContract;
 /** Levels found by the current lookup; `undefined` until that part has loaded. */
@@ -44,6 +60,12 @@ let wallet: string | undefined;
 let viewing = "";
 let approvals: Approval[] = [];
 const selected = new Set<string>();
+let names: Directory | undefined;
+/** The account's own past, shared by the approvals, warnings and history tab. */
+let past: Promise<Past | undefined> = Promise.resolve(undefined);
+let openOffers: number | undefined;
+/** What could and could not be checked, in the order it finished. */
+const checked = new Map<string, { ok: boolean; detail: string }>();
 /** Bumped on every new lookup so that slow, older lookups are discarded. */
 let lookup = 0;
 
@@ -92,6 +114,12 @@ function renderSummary() {
   });
   steps();
   $("fix-all").hidden = !complete || !canChange() || risky().length === 0;
+  const items = [...found.apps, ...found.keys, ...found.issuers];
+  $("next").hidden = !complete;
+  if (complete) {
+    $("next-steps").replaceChildren(...nextSteps(items, canChange()).map((text) => el("li", text)));
+    updateRescue({ address: viewing, approvals: found.apps.length, keys: found.keys.filter((k) => k.removable).length, offers: openOffers });
+  }
   if (!complete && summary.level !== "high") {
     node.className = "summary checking";
     node.textContent = "Checking…";
@@ -123,44 +151,98 @@ function tickClock(node: HTMLElement) {
 }
 setInterval(() => document.querySelectorAll<HTMLElement>(".countdown").forEach(tickClock), 1000);
 
+const LEDGERS_PER_DAY = 17_280;
+
+/** "12.5" in a token with 7 decimals is 125000000. */
+function toUnits(text: string, decimals: number): bigint | undefined {
+  const match = /^(\d+)(?:\.(\d*))?$/.exec(text.trim());
+  if (!match || (match[2]?.length ?? 0) > decimals) return undefined;
+  return BigInt(match[1]! + (match[2] ?? "").padEnd(decimals, "0"));
+}
+
+/** A small form under an approval, to lower its limit or move its end date. */
+function limitEditor(a: Approval, decimals: number, symbol: string) {
+  const form = el("form", "", "editor");
+  form.hidden = true;
+  const amount = el("input");
+  amount.inputMode = "decimal";
+  amount.value = isUnlimited(a.amount, decimals) ? "" : formatAmount(a.amount, decimals).replaceAll(",", "");
+  amount.placeholder = `Amount in ${symbol}`;
+  const days = el("input");
+  days.type = "number";
+  days.min = "1";
+  days.max = "150";
+  days.value = "30";
+  const first = el("label", `New limit (${symbol})`);
+  first.append(amount);
+  const second = el("label", "Ends after (days)");
+  second.append(days);
+  const submit = el("button", "Review change");
+  submit.type = "submit";
+  form.append(first, second, submit);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const units = toUnits(amount.value, decimals);
+    const length = Number(days.value);
+    if (units === undefined || units <= 0n) return status(`Enter a limit above zero, in ${symbol}. To remove access, use Revoke.`);
+    if (units > a.amount) return status("HandsOff only lowers limits. Raise one in the app that needs it.");
+    if (!Number.isInteger(length) || length < 1 || length > 150) return status("Pick between 1 and 150 days.");
+    const owner = viewing;
+    const signWith = signer(owner);
+    const what = `Let ${short(a.spender)} spend at most ${amount.value.trim()} ${symbol}, for about ${length} days`;
+    void change(async () => chain.setAllowance(owner, a, units, (await chain.latestLedger()) + length * LEDGERS_PER_DAY, what, signWith), "Limit changed.", []);
+  });
+  return form;
+}
+
 async function renderApprovals(current: number) {
   const list = $("approvals");
   const items = await Promise.all(
     approvals.map(async (a) => {
       const info = await chain.tokenInfo(viewing, a.token).catch(() => undefined);
-      const amount = info ? formatAmount(a.amount, info.decimals) : `${a.amount} (smallest units)`;
-      const risk = approvalRisk(a.spender, info !== undefined && isUnlimited(a.amount, info.decimals));
+      const name = appName(names, network.id, a.spender);
+      const item = approvalItem(a, info, name);
+      const risk: Risk = { level: item.level, reason: item.reason };
       const box = el("input");
       box.type = "checkbox";
       box.checked = selected.has(pairKey(a));
       box.disabled = !canChange();
-      box.setAttribute("aria-label", `Select approval for ${short(a.spender)}`);
+      box.setAttribute("aria-label", `Select approval for ${name ?? short(a.spender)}`);
       box.addEventListener("change", () => {
         if (box.checked) selected.add(pairKey(a));
         else selected.delete(pairKey(a));
         updateRevokeButton();
       });
-      const li = row(
-        `${short(a.spender)} can spend ${amount} ${info?.symbol ?? "of an unnamed token"}`,
-        `App ${a.spender} · token ${a.token}`,
-        risk,
-      );
+      const li = row(item.title, `App ${a.spender} · token ${a.token}`, risk);
       li.prepend(box);
-      const item: Item = {
-        id: pairKey(a),
-        kind: "app",
-        level: risk.level,
-        title: `${short(a.spender)} can spend ${amount} ${info?.symbol ?? ""}`,
-        reason: risk.reason,
-        removable: true,
-        amount,
-        asset: info?.symbol ?? "tokens",
-      };
+      const body = li.querySelector("div")!;
+      if (name) body.append(el("small", "Named on our public list.", "about"));
       if (a.liveUntil && latestLedger) {
+        const ends = Date.now() + (a.liveUntil - latestLedger) * 5000;
         const clock = el("small", "", "countdown");
-        clock.dataset.ends = String(Date.now() + (a.liveUntil - latestLedger) * 5000);
-        li.querySelector("div")!.append(clock);
+        clock.dataset.ends = String(ends);
+        body.append(clock);
         tickClock(clock);
+        if (ends - Date.now() > 14 * 86_400_000) {
+          const remind = el("button", "Remind me to review this", "link");
+          remind.type = "button";
+          remind.addEventListener("click", () =>
+            download("review-approval.ics", reminder("Review a Stellar approval", `${item.title}. ${location.href}`, new Date(Date.now() + 14 * 86_400_000)), "text/calendar"),
+          );
+          body.append(remind);
+        }
+      }
+      if (canChange() && info) {
+        const editor = limitEditor(a, info.decimals, info.symbol);
+        const open = el("button", "Change limit");
+        open.type = "button";
+        open.setAttribute("aria-expanded", "false");
+        open.addEventListener("click", () => {
+          editor.hidden = !editor.hidden;
+          open.setAttribute("aria-expanded", String(!editor.hidden));
+        });
+        body.append(editor);
+        li.append(open);
       }
       return { li, risk, key: pairKey(a), item };
     }),
@@ -175,7 +257,7 @@ async function renderApprovals(current: number) {
     return item.li;
   });
   const empty = approvalsDone ? "No active approvals found" : "Still looking…";
-  list.replaceChildren(...(rows.length ? rows : [row(empty, "See the coverage note above.")]));
+  list.replaceChildren(...(rows.length ? rows : [row(empty, "See what was checked for the limits.")]));
   renderSummary();
   updateRevokeButton();
 }
@@ -196,9 +278,14 @@ function updateRevokeButton() {
           : `Revoke the first ${batchSize()} selected`;
 }
 
-async function knownPairs(): Promise<Pair[]> {
-  const res = await fetch(`${import.meta.env.BASE_URL}${network.knownGrants}`);
-  return res.ok ? ((await res.json()) as Pair[]) : [];
+/** Records what a source did, for the "What was checked" tab. */
+function note(what: string, ok: boolean, detail: string) {
+  checked.set(what, { ok, detail });
+  fill(
+    $("checked"),
+    [...checked].map(([name, c]) => row(`${c.ok ? "✓" : "!"} ${name}`, c.detail, undefined)),
+    "Nothing yet.",
+  );
 }
 
 async function loadApprovals(owner: string, current: number) {
@@ -209,15 +296,23 @@ async function loadApprovals(owner: string, current: number) {
   const contract = contractId;
   const read = (p: Pair) => chain.readAllowance(owner, p);
 
-  const recent = await recentCandidates(chain.events, owner);
+  names = await directory();
+  const [recent, history] = await Promise.all([recentCandidates(chain.events, owner), past]);
   latestLedger = (await chain.events.ledgerRange()).latest;
-  const first = await confirm(recent.candidates, read, network.concurrency);
+  const days = Math.max(1, Math.round(((latestLedger - recent.fromLedger) * 5) / 86_400));
+  note("Recent activity", recent.complete, `The last ${days} days of approval events${recent.complete ? "." : ", but not all of them."}`);
+  const older: Candidate[] = (history?.grants ?? []).map((g) => ({ token: g.token, spender: g.spender, liveUntil: g.liveUntil, source: "history" }));
+  if (StrKey.isValidContract(owner)) note("Account history", false, "Smart wallets have no history we can read, so older approvals rely on the known list.");
+  else if (!history) note("Account history", false, "Could not be read.");
+  else note("Account history", history.complete, `Your transactions back to ${history.since?.slice(0, 10) ?? "the start"}${history.complete ? "." : ". Older ones were not read."}`);
+  const started = mergeCandidates(recent.candidates, older);
+  const first = await confirm(started, read, network.concurrency);
   if (current !== lookup) return;
   approvals = first.approvals;
   await renderApprovals(current);
 
-  const known: Candidate[] = (await knownPairs()).map((p) => ({ ...p, source: "known" }));
-  const extra = mergeCandidates(recent.candidates, known).slice(recent.candidates.length);
+  const known: Candidate[] = (await knownPairs(network.knownGrants)).map((p) => ({ ...p, source: "known" }));
+  const extra = mergeCandidates(started, known).slice(started.length);
   coverage.textContent = `Checking ${extra.length} known apps for older approvals…`;
   const scan = $<HTMLProgressElement>("scan");
   scan.value = 0;
@@ -240,12 +335,40 @@ async function loadApprovals(owner: string, current: number) {
   $("ring").style.removeProperty("--p");
   await renderApprovals(current);
 
-  const days = Math.max(1, Math.round(((latestLedger - recent.fromLedger) * 5) / 86_400));
+  note("Known apps", true, `${known.length} known app and token pairs.`);
+  note("Each approval on-chain", unchecked === 0, unchecked ? `${unchecked} could not be checked.` : "Every candidate was confirmed with the token itself.");
   coverage.textContent =
-    `Searched activity since ledger ${recent.fromLedger} (about ${days} days)` +
-    `${recent.complete ? "" : ", but not all of it"}. Older approvals only show if the app is one of ` +
-    `${known.length} on our list or you add it below, so this list may be incomplete.` +
+    "An approval can be missed if someone else submitted it for you long ago and the app is not on our list. You can add one below." +
     (unchecked ? ` ${unchecked} could not be checked.` : "");
+}
+
+/** A smart wallet's signers live in its own contract. */
+async function loadSmartPowers(owner: string, current: number) {
+  const rules = await chain.smartRules(owner);
+  if (current !== lookup) return;
+  found.keys = (rules ?? []).map(ruleItem);
+  signerLevels = found.keys.map((k) => k.level);
+  note("Signing rules", rules !== undefined, rules ? `${rules.length} smart wallet rules.` : "This kind of smart wallet cannot be read yet.");
+  note("Asset issuers", false, "A smart wallet's token balances cannot be listed, so issuer powers were not checked.");
+  showRules(rules);
+  fill($("signers"), found.keys.map((k) => row(k.title, "", { level: k.level, reason: k.reason })), rules ? "No rules found." : "Could not read this wallet's signers.");
+  fill($("assets"), [], "Not checked for smart wallets.");
+  renderSummary();
+}
+
+function showHistory(history: Past | undefined) {
+  $("history-note").textContent = !history
+    ? "No history could be read for this account."
+    : `From your own transactions${history.complete ? "" : ", newest first. Older ones were not read"}.`;
+  fill(
+    $("history"),
+    (history?.changes ?? []).slice(0, 100).map((c) => {
+      const li = row(c.text, new Date(c.date).toLocaleString());
+      li.append(link("View", network.explorerTx + c.hash));
+      return li;
+    }),
+    "No changes to access found.",
+  );
 }
 
 async function loadAccountPowers(owner: string, current: number) {
@@ -260,34 +383,37 @@ async function loadAccountPowers(owner: string, current: number) {
 
     const signerItems = byRisk(extraSigners(account).map((signer) => ({ signer, risk: signerRisk(signer) })));
     signerLevels = signerItems.map((i) => i.risk.level);
-    found.keys = signerItems.map(({ signer, risk }) => ({
-      id: signer.key,
-      kind: "key",
-      level: risk.level,
-      title: `Key ${short(signer.key)} can sign for you`,
-      reason: risk.reason,
-      removable: true,
-    }));
+    found.keys = signerItems.map(({ signer }) => signerItem(signer));
     const signerRows = signerItems.map(({ signer, risk }, index) => {
       const remove = el("button", "Remove");
       remove.disabled = !canChange();
       remove.addEventListener("click", () => removeSigner(signer));
+      const mine = el("button", "", "link");
       const li = row(short(signer.key), `${signer.key} · weight ${signer.weight}`, risk, remove);
+      const label = el("small", "", "about");
+      const mark = () => {
+        const known = knownKeys.has(owner, signer.key);
+        label.textContent = known ? "You marked this key as yours. " : "You have not said this key is yours. ";
+        mine.textContent = known ? "Undo" : "It is mine";
+        mine.setAttribute("aria-pressed", String(known));
+      };
+      mine.type = "button";
+      mine.addEventListener("click", () => {
+        knownKeys.toggle(owner, signer.key);
+        mark();
+      });
+      mark();
+      label.append(mine);
+      li.querySelector("div")!.append(label);
       li.dataset.key = signer.key;
       arrive(li, signerItems.length - 1 - index);
       return li;
     });
     signers.replaceChildren(...(signerRows.length ? signerRows : [row("None", "Only your own key can sign.")]));
     const assetItems = byRisk(powers.map((power) => ({ power, risk: assetRisk(power) })));
-    found.issuers = assetItems.map(({ power, risk }) => ({
-      id: `${power.code}:${power.issuer}`,
-      kind: "issuer",
-      level: risk.level,
-      title: `${power.code}: its issuer has power over your balance`,
-      reason: risk.reason,
-      removable: false,
-      frozen: power.frozen,
-    }));
+    found.issuers = assetItems.map(({ power }) => assetItem(power));
+    note("Signing keys", true, "Read from your account.");
+    note("Asset issuers", true, "The settings of every asset you hold.");
     renderSummary();
 
     const assetRows = assetItems.map(({ power, risk }) => {
@@ -296,19 +422,86 @@ async function loadAccountPowers(owner: string, current: number) {
       return li;
     });
     assets.replaceChildren(...(assetRows.length ? assetRows : [row("None", "No issuer can freeze or take back what you hold.")]));
+
+    void past.then((history) => {
+      if (history && current === lookup) showWarnings(history);
+    });
+    await showHealth(
+      chain,
+      network,
+      account,
+      {
+        canChange: canChange(),
+        removeTrustline: (code, issuer) => {
+          const signWith = signer(owner);
+          void change(() => chain.removeTrustline(owner, code, issuer, signWith), `Stopped holding ${code}.`, []);
+        },
+        cancelOffer: (offer: Offer) => {
+          const signWith = signer(owner);
+          void change(() => chain.cancelOffer(owner, offer, signWith), "Offer cancelled.", []);
+        },
+      },
+      () => current === lookup,
+    );
   } catch (e) {
     if (current !== lookup) return;
     $("summary").textContent = "Could not check this account.";
+    note("Signing keys", false, "The account could not be loaded.");
+    $("retry").hidden = false;
     signers.replaceChildren(row("Could not load this account", errorText(e)));
     assets.replaceChildren(row("Could not load this account", errorText(e)));
   }
 }
 
+function remember(address: string) {
+  const list = [address, ...stored<string[]>("handsoff:recent", []).filter((a) => a !== address)].slice(0, 5);
+  store("handsoff:recent", list);
+  showRecent();
+}
+
+function showRecent() {
+  const list = stored<string[]>("handsoff:recent", []);
+  $("recent").hidden = list.length === 0;
+  $("recent-list").replaceChildren(...list.map((a) => Object.assign(el("option"), { value: a })));
+  $("recent-items").replaceChildren(
+    ...list.map((address) => {
+      const button = el("button", short(address), "link");
+      button.type = "button";
+      button.title = address;
+      button.addEventListener("click", () => {
+        addressInput.value = address;
+        void check(address);
+      });
+      return button;
+    }),
+  );
+}
+
+/** Says what went wrong in words that suggest what to do. */
+function explain(e: unknown): string {
+  const text = errorText(e);
+  if (/failed to fetch|network|timeout|429|503/i.test(text)) return "The Stellar servers did not answer. Check your connection and try again.";
+  if (/not found|404/i.test(text)) return `This account was not found on ${network.id}. Check the network, or fund it first.`;
+  return text;
+}
+
 async function check(owner: string, keepStatus = false) {
-  if (!StrKey.isValidEd25519PublicKey(owner)) {
-    status("Enter an account address that starts with G.");
+  if (owner.includes("*")) {
+    status("Looking up the name…");
+    try {
+      const { address } = await resolveName(owner);
+      addressInput.value = address;
+      return check(address);
+    } catch (e) {
+      status(errorText(e));
+      return;
+    }
+  }
+  if (!isAddress(owner)) {
+    status("That is not a valid address. It starts with G (or C for a smart wallet) and is 56 characters long.");
     return;
   }
+  const smart = StrKey.isValidContract(owner);
   const current = ++lookup;
   viewing = owner;
   approvals = [];
@@ -322,6 +515,18 @@ async function check(owner: string, keepStatus = false) {
   $("scan").hidden = true;
   if (!keepStatus) wash(null);
   latestLedger = 0;
+  openOffers = undefined;
+  checked.clear();
+  $("retry").hidden = true;
+  updateRescue(undefined);
+  remember(owner);
+  for (const id of ["history", "offers", "claimables", "holdings", "reserves", "control", "rules", "warnings"]) $(id).replaceChildren();
+  $("reserve-total").textContent = "";
+  $("warnings-section").hidden = true;
+  note("Network", true, `${network.id === "mainnet" ? "Mainnet, the real network." : "Testnet, the practice network."}`);
+  past = smart ? Promise.resolve(undefined) : fetchPast(network.horizonUrl, owner, network.passphrase).catch(() => undefined);
+  void past.then((history) => current === lookup && showHistory(history));
+  if (!smart) void chain.offers(owner).then((o) => (openOffers = o.length), () => {});
   selected.clear();
   if (!keepStatus) status("");
   $("results").hidden = false;
@@ -329,13 +534,15 @@ async function check(owner: string, keepStatus = false) {
   renderSummary();
   updateRevokeButton();
   await Promise.all([
-    loadAccountPowers(owner, current),
+    (smart ? loadSmartPowers : loadAccountPowers)(owner, current),
     loadApprovals(owner, current).catch((e) => {
       if (current !== lookup) return;
       $("scan").hidden = true;
       $("summary").className = "summary";
       wash(null);
-      $("coverage").textContent = `Could not finish the search: ${errorText(e)}`;
+      $("coverage").textContent = `Could not finish the search: ${explain(e)}`;
+      $("retry").hidden = false;
+      note("Approvals", false, explain(e));
       $("summary").textContent = "The check did not finish, so this account may have more permissions.";
     }),
   ]);
@@ -379,7 +586,7 @@ async function change(action: () => Promise<string>, done: string, removed: stri
     await sweep(removed);
     await check(viewing, true);
   } catch (e) {
-    status(errorText(e));
+    status(explain(e));
     updateRevokeButton();
   }
 }
@@ -451,13 +658,6 @@ $("sort").addEventListener("change", arrange);
 // New rows arrive in stages, so the choice is applied again as they do.
 new MutationObserver(arrange).observe($("results"), { childList: true, subtree: true });
 
-$("sound").addEventListener("click", () => {
-  const on = toggleSounds();
-  $("sound").textContent = on ? "Sounds on" : "Sounds off";
-  $("sound").setAttribute("aria-pressed", String(on));
-  if (on) play("SAFE");
-});
-
 function removeSigner(key: Signer) {
   const owner = viewing;
   const signWith = signer(owner);
@@ -500,7 +700,7 @@ $("lookup").addEventListener("submit", (event) => {
 
 function useNetwork(id: NetworkId) {
   network = NETWORKS[id];
-  chain = createChain(network);
+  chain = createChain(network, { approve });
   contractId = network.writable ? testnetContract : undefined;
   networkSelect.value = id;
   networkSelect.options[1]!.text = NETWORKS.mainnet.writable ? "Mainnet: check and revoke" : "Mainnet: check only";
@@ -560,15 +760,18 @@ $("manual").addEventListener("submit", async (event) => {
   }
 });
 
-/** The home page, the checker and the transaction reader share one document, so old links keep working. */
+const VIEWS: Record<string, string> = { "#check": "checking", "#inspect": "inspecting", "#watch": "watching", "#rescue": "rescuing", "#help": "helping" };
+
+/** All the pages share one document, so old links keep working. */
 function showView() {
   const { hash } = location;
   // "#how" and "#limits" are places on the home page; with no hash, a shared link means the checker.
   const linked = /[?&](address|network)=/.test(location.search);
-  const view = hash === "#inspect" ? "inspecting" : hash === "#check" || (hash === "" && linked) ? "checking" : "";
+  const view = VIEWS[hash] ?? (hash === "" && linked ? "checking" : "");
   const root = document.documentElement;
   const changed = root.className !== view;
   root.className = view;
+  $<HTMLDetailsElement>("prefs").open = false;
   if (!changed) return;
   wash(null);
   if (view || !hash) window.scrollTo(0, 0);
@@ -581,6 +784,32 @@ setUpInspect();
 setUpHero();
 setUpStage(status);
 setUpLearn();
+setUpPrefs();
+setUpSend();
+setUpWatch();
+setUpRescue();
+setUpHelp();
+setUpTabs(document.querySelector<HTMLElement>("#checker .tabs")!);
+showRecent();
+
+$("retry").addEventListener("click", () => void check(viewing || addressInput.value.trim()));
+$("recent-clear").addEventListener("click", () => {
+  store("handsoff:recent", []);
+  showRecent();
+});
+$("watch-add").addEventListener("click", () => status(watch(viewing, network.id)));
+$("csv").addEventListener("click", () => {
+  const items = [...found.apps, ...found.keys, ...found.issuers];
+  download("handsoff-report.csv", toCsv(viewing, network.id, items, new Date().toISOString().slice(0, 10)), "text/csv");
+});
+$("pdf").addEventListener("click", () => window.print());
+$<HTMLAnchorElement>("feedback").href =
+  `https://github.com/Sohamkhrt/handsoff/issues/new?title=${encodeURIComponent("Wrong or missing result")}&body=${encodeURIComponent("Network:\nWhat I expected:\nWhat HandsOff showed:\n")}`;
+$("example-smart").addEventListener("click", () => {
+  useNetwork("testnet");
+  addressInput.value = EXAMPLE_SMART_WALLET;
+  void check(EXAMPLE_SMART_WALLET);
+});
 
 $("demo").addEventListener("click", () => {
   location.hash = "check";

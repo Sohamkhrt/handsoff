@@ -3,11 +3,13 @@ import { AlbedoModule } from "@creit.tech/stellar-wallets-kit/modules/albedo";
 import { FreighterModule } from "@creit.tech/stellar-wallets-kit/modules/freighter";
 import { LobstrModule } from "@creit.tech/stellar-wallets-kit/modules/lobstr";
 import { xBullModule } from "@creit.tech/stellar-wallets-kit/modules/xbull";
+import { HanaModule } from "@creit.tech/stellar-wallets-kit/modules/hana";
+import { RabetModule } from "@creit.tech/stellar-wallets-kit/modules/rabet";
 import { Networks } from "@creit.tech/stellar-wallets-kit/types";
 import { NETWORKS } from "./lib/config.ts";
 
 StellarWalletsKit.init({
-  modules: [new FreighterModule(), new xBullModule(), new AlbedoModule(), new LobstrModule()],
+  modules: [new FreighterModule(), new xBullModule(), new AlbedoModule(), new LobstrModule(), new RabetModule(), new HanaModule()],
   network: Networks.TESTNET,
 });
 

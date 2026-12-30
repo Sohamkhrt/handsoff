@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>HandsOff check</title>
+    <style>
+      body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #161616; color: #f4f4f4; }
+      main { padding: 0.9rem 1rem; }
+      strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+      p { margin: 0.2rem 0; }
+      a { color: #c3bbe9; }
+      .DANGER { color: #ff7a70; } .CAREFUL { color: #f0b04a; } .SAFE { color: #5fd08a; }
+    </style>
+  </head>
+  <body>
+    <main aria-live="polite">
+      <p><strong id="score">…</strong> <b id="verdict">Checking…</b></p>
+      <p id="detail"></p>
+      <p><a id="open" target="_blank" rel="noreferrer">Full check on HandsOff</a></p>
+    </main>
+    <script type="module" src="/src/embed.ts"></script>
+  </body>
+</html>

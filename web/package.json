@@ -8,11 +8,14 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && npm run build:api",
     "preview": "vite preview",
     "index": "node scripts/index-grants.ts",
     "demo": "node scripts/demo.ts",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "node scripts/check.ts",
+    "build:api": "vite build -c vite.api.config.ts",
+    "build:extension": "vite build -c vite.extension.config.ts"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "^2.8.0",

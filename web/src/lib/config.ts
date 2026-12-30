@@ -48,5 +48,8 @@ export const NETWORKS: Record<NetworkId, Network> = {
 /** A testnet account set up by `npm run demo`, so anyone can see results without a wallet. */
 export const EXAMPLE_ACCOUNT = "GCJVZRQIIJGA4EAAYBXISN4NIHJJJOR2QLFOFJSHNEAQK2HKPI5NAQIA";
 
+/** A testnet smart wallet (OpenZeppelin smart account) with two signers. */
+export const EXAMPLE_SMART_WALLET = "CBVUXBMPWTJUKN3TKQPZGZWGFL5RBI6YQ6RG7V2TIFXMOF7PWKAGJMP3";
+
 /** Most allowances revoked in one transaction, to stay within network limits. */
 export const REVOKE_BATCH_SIZE = 10;
