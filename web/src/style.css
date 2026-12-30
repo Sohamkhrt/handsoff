@@ -80,7 +80,7 @@ textarea { width: 100%; padding: 0.6rem; font: 0.85rem var(--mono); background: 
 .facts div:first-child { border: 0; background: var(--purple); }
 .facts dt { font: 600 1.75rem var(--mono); }
 .facts dd { margin: 0; font-size: 0.85rem; line-height: 1.35; color: var(--muted); }
-.facts div:first-child dd { color: #e6e1ff; }
+.facts div:first-child dd { color: #fff; }
 
 figure { margin: 0; text-align: center; }
 .orbit { width: 100%; max-width: 30rem; }

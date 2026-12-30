@@ -65,6 +65,15 @@ export function grantsToScVal(pairs: Pair[]): xdr.ScVal {
   );
 }
 
+function saved(key: string): TokenInfo | undefined {
+  try {
+    const value = globalThis.localStorage?.getItem(key);
+    return value ? (JSON.parse(value) as TokenInfo) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** All reads and writes for one network. */
 export function createChain(network: Network, options: ChainOptions = {}) {
   const server = new rpc.Server(network.rpcUrl);
@@ -142,12 +151,19 @@ export function createChain(network: Network, options: ChainOptions = {}) {
   const tokens = new Map<string, TokenInfo>();
 
   async function tokenInfo(owner: string, token: string): Promise<TokenInfo> {
-    const cached = tokens.get(token);
+    // A token's name and decimals do not change, so they are kept between visits.
+    const key = `handsoff:token:${network.id}:${token}`;
+    const cached = tokens.get(token) ?? saved(key);
     if (cached) return cached;
     const [symbol, decimals] = await Promise.all([view(owner, token, "symbol"), view(owner, token, "decimals")]);
     // Stellar Asset Contracts report "native" for XLM.
     const info = { symbol: symbol === "native" ? "XLM" : String(symbol), decimals: Number(decimals) };
     tokens.set(token, info);
+    try {
+      globalThis.localStorage?.setItem(key, JSON.stringify(info));
+    } catch {
+      // Storage can be full or switched off.
+    }
     return info;
   }
 

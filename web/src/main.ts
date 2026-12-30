@@ -4,6 +4,7 @@ import { $, download, el, fill, link, row, setUpTabs, store, stored } from "./do
 import { formatAmount, isUnlimited, short } from "./format.ts";
 import { wash } from "./effects.ts";
 import { play, shred, still } from "./flair.ts";
+import { setUpLanguage } from "./i18n/index.ts";
 import { knownKeys, showHealth, showRules, showWarnings } from "./health-view.ts";
 import { setUpHelp } from "./help-view.ts";
 import { setUpHero } from "./hero.ts";
@@ -789,6 +790,7 @@ setUpSend();
 setUpWatch();
 setUpRescue();
 setUpHelp();
+setUpLanguage();
 setUpTabs(document.querySelector<HTMLElement>("#checker .tabs")!);
 showRecent();
 
