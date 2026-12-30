@@ -62,6 +62,8 @@ export function describeOperation(op: Op, source: string): Finding {
         ? make("low", `Stops holding ${assetName(op.line)}`)
         : make("low", `Starts accepting ${assetName(op.line)}`, "Its issuer may be able to freeze or take it back.");
     case "manageSellOffer":
+      if (Number(op.amount) === 0) return make("low", `Cancels an offer to sell ${assetName(op.selling)}`);
+    // falls through
     case "createPassiveSellOffer":
       return make("medium", `Offers to sell ${op.amount} ${assetName(op.selling)}`, `For ${assetName(op.buying)}`);
     case "manageBuyOffer":

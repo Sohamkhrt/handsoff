@@ -8,25 +8,39 @@
     <meta name="description" content="See which apps, keys and issuers can move your money on Stellar, and take that access back." />
     <script>
       // Shared links open straight on the checker, without a flash of the home page.
-      if (location.hash === "#inspect") document.documentElement.className = "inspecting";
-      else if (location.hash === "#check" || (!location.hash && /[?&](address|network)=/.test(location.search)))
-        document.documentElement.className = "checking";
+      var view = { "#inspect": "inspecting", "#check": "checking", "#watch": "watching", "#rescue": "rescuing", "#help": "helping" }[location.hash];
+      if (view) document.documentElement.className = view;
+      else if (!location.hash && /[?&](address|network)=/.test(location.search)) document.documentElement.className = "checking";
     </script>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="wash" aria-hidden="true"></div>
+    <a class="skip" href="#content">Skip to content</a>
     <header class="top">
       <a class="brand" href="/"><span aria-hidden="true"></span>HandsOff</a>
-      <nav>
-        <a href="#how">How it works</a>
+      <nav aria-label="Main">
         <a href="#inspect">Before you sign</a>
-        <a href="#limits">Limits</a>
-        <button type="button" id="sound" class="link" aria-pressed="false">Sounds off</button>
-        <a href="https://github.com/Sohamkhrt/handsoff">GitHub</a>
+        <a href="#watch">Watchlist</a>
+        <a href="#rescue">Wallet at risk?</a>
+        <a href="#help">Help</a>
+        <details class="menu" id="prefs">
+          <summary>Settings</summary>
+          <div>
+            <label for="language">Language</label>
+            <select id="language"><option value="en">English</option><option value="hi" lang="hi">हिन्दी</option></select>
+            <button type="button" id="sound" class="toggle" aria-pressed="false">Sounds off</button>
+            <button type="button" id="motion" class="toggle" aria-pressed="false">Motion on</button>
+            <button type="button" id="install" class="toggle" hidden>Install as an app</button>
+          </div>
+        </details>
         <a class="button" href="#check">Check an account</a>
       </nav>
     </header>
+    <span id="content" tabindex="-1"></span>
 
     <main id="home">
       <section class="hero">
@@ -78,7 +92,7 @@
         <h2>How a check works</h2>
         <ol class="steps">
           <li><h3>Paste an address</h3><p>Looking needs no wallet and nothing is signed.</p></li>
-          <li><h3>HandsOff reads the network</h3><p>It searches the last few days of approvals and a list of known apps, then confirms each approval on-chain. It also reads your signing keys and your assets' issuers.</p></li>
+          <li><h3>HandsOff reads the network</h3><p>It reads your account's history, recent activity and a list of known apps, then confirms each approval on-chain. It also reads your signing keys and your assets' issuers.</p></li>
           <li><h3>See what matters first</h3><p>Each permission is marked high, medium or low. A key that can sign alone, or an approval with no limit, is high.</p></li>
           <li><h3>Take access back</h3><p>Connect your testnet wallet, pick what to remove and sign. Your keys stay in your wallet.</p></li>
         </ol>
@@ -88,18 +102,19 @@
         <div>
           <h2>Also in the box</h2>
           <ul>
-            <li><a href="#inspect">Check before you sign</a>: paste a transaction and read what access it gives away</li>
-            <li>Read-only checks of mainnet accounts</li>
-            <li>A link you can share that opens the same check</li>
-            <li>Expiry dates for recent approvals</li>
-            <li>A manual check for any app that isn't listed</li>
+            <li><a href="#inspect">Before you sign</a>: check a transaction, a recipient or a website</li>
+            <li><a href="#watch">Watchlist</a>: keep an eye on several wallets</li>
+            <li><a href="#rescue">Wallet at risk</a>: what to do, in order</li>
+            <li>Account health: who can sign, locked XLM, open offers, waiting payments</li>
+            <li>Smart wallet (C…) signing rules</li>
+            <li>A <a href="#help">command line tool, API, widget and browser extension</a></li>
           </ul>
         </div>
         <div id="limits">
           <h2>What it can't promise</h2>
           <ul>
-            <li>Older approvals can be missed, because Stellar servers keep about 7 days of activity. The list of known mainnet apps is still short.</li>
-            <li>Smart wallet (C…) accounts are not supported.</li>
+            <li>Some approvals can be missed: ones made by someone else on your behalf long ago, to an app that is not on our list.</li>
+            <li>Changes are offered on testnet only for now.</li>
             <li>The code has not been audited, and a low rating does not mean an app is safe.</li>
           </ul>
         </div>
@@ -131,25 +146,38 @@
           <option value="testnet">Testnet: check and revoke</option>
           <option value="mainnet">Mainnet: check only</option>
         </select>
-        <label for="address">Account address</label>
+        <label for="address">Account address or Stellar name</label>
         <div class="row">
-          <span id="ring"><input id="address" placeholder="G…" autocomplete="off" spellcheck="false" required /></span>
+          <span id="ring"><input id="address" placeholder="G…, C… or name*domain.com" autocomplete="off" spellcheck="false" list="recent-list" required /></span>
           <button type="submit">Check</button>
           <button type="button" id="connect">Connect wallet</button>
         </div>
-        <p class="note">No wallet? <button type="button" id="example" class="link">Try an example account</button>, or <button type="button" id="practice" class="link">make a practice wallet and revoke for real</button> on testnet.</p>
+        <datalist id="recent-list"></datalist>
+        <p class="note" id="recent" hidden>Recent: <span id="recent-items"></span> <button type="button" id="recent-clear" class="link">Forget</button></p>
+        <p class="note">No wallet? <button type="button" id="example" class="link">Try an example account</button>, <button type="button" id="example-smart" class="link">try a smart wallet</button>, or <button type="button" id="practice" class="link">make a practice wallet and revoke for real</button> on testnet.</p>
       </form>
 
       <p id="status" role="status"></p>
+      <button type="button" id="retry" hidden>Try again</button>
 
       <div id="results" hidden>
-        <p id="summary" class="summary"></p>
+        <p id="summary" class="summary" aria-live="polite"></p>
         <ol id="steps" aria-label="Progress">
           <li id="step-keys">Signing keys</li>
           <li id="step-apps">App approvals</li>
           <li id="step-issuers">Asset issuers</li>
         </ol>
-        <p class="note"><button type="button" id="share" class="link">Copy a link to this check</button></p>
+        <section id="next" hidden>
+          <h2>What to do next</h2>
+          <ol id="next-steps"></ol>
+        </section>
+        <p class="actions-row toolbar">
+          <button type="button" id="share">Copy link</button>
+          <button type="button" id="watch-add">Watch this wallet</button>
+          <button type="button" id="csv">Export CSV</button>
+          <button type="button" id="pdf">Print or save PDF</button>
+          <a class="button" id="feedback" target="_blank" rel="noreferrer">Report a wrong result</a>
+        </p>
         <div class="stage" id="stage">
           <svg class="gauge" viewBox="0 0 200 110" aria-hidden="true">
             <path d="M20 100A80 80 0 0 1 60 30.7" stroke="#ff7a70" /><path d="M60 30.7A80 80 0 0 1 140 30.7" stroke="#f0b04a" /><path d="M140 30.7A80 80 0 0 1 180 100" stroke="#5fd08a" />
@@ -179,52 +207,92 @@
             <button type="button" id="badge-button" hidden>Download clean badge</button>
           </p>
         </div>
-        <p class="row tools">
-          <label>Show <select id="filter"><option value="all">all risks</option><option value="high">high only</option><option value="medium">medium only</option><option value="low">low only</option></select></label>
-          <label>Sort <select id="sort"><option value="worst">worst first</option><option value="best">best first</option></select></label>
-          <button type="button" id="fix-all" class="primary" hidden>Fix everything risky</button>
-        </p>
-        <div id="fix-list" hidden>
-          <p>Each step is signed in your wallet. Untick anything you want to keep.</p>
-          <div id="fix-items"></div>
-          <button type="button" id="fix-confirm" class="primary">Remove the ticked ones</button>
+        <div class="tabs" role="tablist" aria-label="Details">
+          <button type="button" role="tab" id="tab-access" aria-controls="panel-access" aria-selected="true">Who has access</button>
+          <button type="button" role="tab" id="tab-health" aria-controls="panel-health" aria-selected="false" tabindex="-1">Account health</button>
+          <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">History</button>
+          <button type="button" role="tab" id="tab-checked" aria-controls="panel-checked" aria-selected="false" tabindex="-1">What was checked</button>
         </div>
         <div id="receipts" hidden><h2>Receipts</h2><ul id="receipt-list"></ul></div>
-        <section>
-          <h2>Apps that can spend your <span class="term" tabindex="0" data-meaning="Digital money or points held by your account">tokens</span></h2>
-          <p class="note" id="coverage"></p>
-          <progress id="scan" max="1" value="0" aria-label="Known apps checked" hidden></progress>
-          <ul id="approvals"></ul>
-          <button type="button" id="revoke" disabled>Revoke selected</button>
 
-          <details>
-            <summary>Check an app that isn't listed</summary>
-            <form id="manual">
-              <label for="token">Token contract</label>
-              <input id="token" placeholder="C…" autocomplete="off" spellcheck="false" required />
-              <label for="spender">App or account you approved</label>
-              <input id="spender" placeholder="C… or G…" autocomplete="off" spellcheck="false" required />
-              <button type="submit">Check this one</button>
-            </form>
-          </details>
-        </section>
+        <div role="tabpanel" id="panel-access" aria-labelledby="tab-access">
+          <p class="row tools">
+            <label>Show <select id="filter"><option value="all">all risks</option><option value="high">high only</option><option value="medium">medium only</option><option value="low">low only</option></select></label>
+            <label>Sort <select id="sort"><option value="worst">worst first</option><option value="best">best first</option></select></label>
+            <button type="button" id="fix-all" class="primary" hidden>Fix everything risky</button>
+          </p>
+          <div id="fix-list" hidden>
+            <p>Each step is signed in your wallet. Untick anything you want to keep.</p>
+            <div id="fix-items"></div>
+            <button type="button" id="fix-confirm" class="primary">Remove the ticked ones</button>
+          </div>
+          <section>
+            <h2>Apps that can spend your <span class="term" tabindex="0" data-meaning="Digital money or points held by your account">tokens</span></h2>
+            <p class="note" id="coverage"></p>
+            <progress id="scan" max="1" value="0" aria-label="Known apps checked" hidden></progress>
+            <ul id="approvals"></ul>
+            <button type="button" id="revoke" disabled>Revoke selected</button>
 
-        <section>
-          <h2>Other <span class="term" tabindex="0" data-meaning="A secret that can approve payments from your account">keys</span> that can sign for you</h2>
-          <ul id="signers"></ul>
-        </section>
+            <details>
+              <summary>Check an app that isn't listed</summary>
+              <form id="manual">
+                <label for="token">Token contract</label>
+                <input id="token" placeholder="C…" autocomplete="off" spellcheck="false" required />
+                <label for="spender">App or account you approved</label>
+                <input id="spender" placeholder="C… or G…" autocomplete="off" spellcheck="false" required />
+                <button type="submit">Check this one</button>
+              </form>
+            </details>
+          </section>
 
-        <section>
-          <h2><span class="term" tabindex="0" data-meaning="Whoever created an asset. Some keep the power to freeze it">Issuers</span> that can freeze or take back your assets</h2>
-          <p class="note">These powers belong to the asset. To give them up, sell or return the asset.</p>
-          <ul id="assets"></ul>
-        </section>
+          <section>
+            <h2>Other <span class="term" tabindex="0" data-meaning="A secret that can approve payments from your account">keys</span> that can sign for you</h2>
+            <ul id="signers"></ul>
+          </section>
+
+          <section>
+            <h2><span class="term" tabindex="0" data-meaning="Whoever created an asset. Some keep the power to freeze it">Issuers</span> that can freeze or take back your assets</h2>
+            <p class="note">These powers belong to the asset. To give them up, sell or return the asset.</p>
+            <ul id="assets"></ul>
+          </section>
+        </div>
+
+        <div role="tabpanel" id="panel-health" aria-labelledby="tab-health" hidden>
+          <section><h2>Who can do what</h2><ul id="control"></ul></section>
+          <section id="rules-section" hidden><h2>Smart wallet rules</h2><p class="note">Change these in the wallet that made this account.</p><ul id="rules"></ul></section>
+          <section id="warnings-section" hidden><h2>Warnings from your history</h2><ul id="warnings"></ul></section>
+          <section class="classic"><h2>Payments waiting for you</h2><ul id="claimables"></ul></section>
+          <section class="classic"><h2>Open trade offers</h2><ul id="offers"></ul></section>
+          <section class="classic"><h2>Your assets</h2><ul id="holdings"></ul></section>
+          <section class="classic"><h2>XLM the network holds back</h2><p id="reserve-total"></p><ul id="reserves"></ul></section>
+        </div>
+
+        <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden>
+          <section>
+            <h2>Changes to who has access</h2>
+            <p class="note" id="history-note"></p>
+            <ul id="history"></ul>
+          </section>
+        </div>
+
+        <div role="tabpanel" id="panel-checked" aria-labelledby="tab-checked" hidden>
+          <section>
+            <h2>What was checked, and what was not</h2>
+            <ul id="checked"></ul>
+          </section>
+        </div>
       </div>
     </main>
 
     <main id="inspect-page">
       <h1 class="page-title">Check before you sign</h1>
-      <p class="lede">Paste the transaction an app wants you to sign. HandsOff says what it would let others do. Nothing is signed or sent.</p>
+      <p class="lede">Check a transaction, the person you are paying, or a website. Nothing is signed or sent.</p>
+      <div class="tabs" role="tablist" aria-label="What to check">
+        <button type="button" role="tab" id="tab-tx" aria-controls="panel-tx" aria-selected="true">A transaction</button>
+        <button type="button" role="tab" id="tab-pay" aria-controls="panel-pay" aria-selected="false" tabindex="-1">A recipient</button>
+        <button type="button" role="tab" id="tab-site" aria-controls="panel-site" aria-selected="false" tabindex="-1">A website</button>
+      </div>
+      <div role="tabpanel" id="panel-tx" aria-labelledby="tab-tx">
       <form id="inspect-form">
         <label for="xdr-network">Network</label>
         <select id="xdr-network">
@@ -251,7 +319,123 @@
       </div>
       <ul id="findings"></ul>
       <p class="note" id="xdr-source"></p>
+      </div>
+      <div role="tabpanel" id="panel-pay" aria-labelledby="tab-pay" hidden>
+        <form id="pay-form">
+          <label for="pay-network">Network</label>
+          <select id="pay-network"><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select>
+          <label for="pay-to">Who are you paying?</label>
+          <input id="pay-to" placeholder="G… or name*domain.com" autocomplete="off" spellcheck="false" required />
+          <label for="pay-from">Your address (optional, to spot look-alikes of people you pay)</label>
+          <input id="pay-from" placeholder="G…" autocomplete="off" spellcheck="false" />
+          <p><button type="submit">Check recipient</button></p>
+        </form>
+        <p id="pay-status" role="status"></p>
+        <ul id="pay-findings" class="notes"></ul>
+      </div>
+      <div role="tabpanel" id="panel-site" aria-labelledby="tab-site" hidden>
+        <form id="site-form">
+          <label for="site">Website address</label>
+          <input id="site" placeholder="example.com" autocomplete="off" spellcheck="false" inputmode="url" required />
+          <p><button type="submit">Check website</button></p>
+        </form>
+        <p id="site-status" role="status"></p>
+        <ul id="site-findings" class="notes"></ul>
+      </div>
     </main>
+
+    <main id="watch-page">
+      <h1 class="page-title">Watchlist</h1>
+      <p class="lede">Keep an eye on several wallets. The list stays in this browser.</p>
+      <form id="watch-form">
+        <label for="watch-network">Network</label>
+        <select id="watch-network"><option value="testnet">Testnet</option><option value="mainnet">Mainnet</option></select>
+        <label for="watch-address">Address</label>
+        <input id="watch-address" placeholder="G… or C…" autocomplete="off" spellcheck="false" required />
+        <label for="watch-label">Name (optional)</label>
+        <input id="watch-label" maxlength="40" autocomplete="off" />
+        <p><button type="submit">Add to watchlist</button></p>
+      </form>
+      <p class="row tools">
+        <button type="button" id="watch-check" class="primary">Check all now</button>
+        <label><input type="checkbox" id="watch-alerts" /> Alert me about new access while this page is open</label>
+      </p>
+      <p id="watch-status" role="status"></p>
+      <ul id="watched"></ul>
+    </main>
+
+    <main id="rescue-page">
+      <h1 class="page-title">Wallet at risk?</h1>
+      <p class="lede">Work through these in order. It starts with the question that matters most.</p>
+      <fieldset id="rescue-kind">
+        <legend>What happened?</legend>
+        <label><input type="radio" name="kind" value="app" checked /> I approved something I should not have</label>
+        <label><input type="radio" name="kind" value="key" /> Someone may know my secret key or recovery phrase</label>
+      </fieldset>
+      <ol id="rescue-steps" class="rescue"></ol>
+    </main>
+
+    <main id="help-page">
+      <h1 class="page-title">Help</h1>
+      <section id="scoring">
+        <h2>How we score risk</h2>
+        <p>Every wallet starts at 100. Each permission found takes points off. There is no guesswork or AI in the number.</p>
+        <table>
+          <thead><tr><th scope="col">Found</th><th scope="col">High</th><th scope="col">Medium</th><th scope="col">Low</th></tr></thead>
+          <tbody id="score-table"></tbody>
+        </table>
+        <ul>
+          <li><strong>High:</strong> an approval with no limit, a key that can move money alone, or a frozen asset.</li>
+          <li><strong>Medium:</strong> an approval to a single account, a key that only helps sign, or an issuer that can take an asset back.</li>
+          <li><strong>Low:</strong> a limited approval to an app's contract, or an issuer that can freeze.</li>
+          <li><strong>DANGER</strong> means anything high. <strong>CAREFUL</strong> means something you can remove, a score under 85, or something we could not check. Otherwise <strong>SAFE</strong>.</li>
+        </ul>
+        <p>A low score is not proof that an app is bad, and a high one is not a security audit.</p>
+      </section>
+      <section id="privacy">
+        <h2>Privacy</h2>
+        <ul>
+          <li>Your secret key never comes to HandsOff. Signing happens inside your wallet.</li>
+          <li>No account, no analytics, no tracking, no cookies.</li>
+          <li>Recent addresses, your watchlist and settings stay in this browser. Clearing site data removes them.</li>
+          <li>The addresses you check are sent to public Stellar servers to read them. Checking an issuer or a Stellar name contacts that domain. Checking a website asks StellarExpert about it.</li>
+          <li>The public API sends the address to our server, which reads the same public data and keeps nothing.</li>
+          <li>A practice wallet's key lives only in the open tab and works only on testnet.</li>
+        </ul>
+      </section>
+      <section id="developers">
+        <h2>For developers</h2>
+        <h3>API</h3>
+        <pre><code class="here">GET <span class="origin"></span>/api/check?network=testnet&amp;address=G…</code></pre>
+        <p class="note">Returns the score, verdict, findings and what could not be checked. Add <code>&amp;full=1</code> to include the list of known apps (slower).</p>
+        <h3>Embed in your wallet or site</h3>
+        <pre><code class="here">&lt;iframe src="<span class="origin"></span>/embed.html?network=testnet&amp;address=G…"
+  width="340" height="170" style="border:0" title="HandsOff check"&gt;&lt;/iframe&gt;</code></pre>
+        <h3>Command line</h3>
+        <pre><code>git clone https://github.com/Sohamkhrt/handsoff
+cd handsoff/web &amp;&amp; npm ci
+npm run check -- G… --network testnet</code></pre>
+        <h3>Browser extension</h3>
+        <p>Warns you when a website asks Freighter to sign something risky. It is not in a store yet: download the code, open your browser's extensions page, turn on developer mode and load the <code>extension</code> folder. <a href="https://github.com/Sohamkhrt/handsoff/tree/main/extension">Extension code and steps</a>.</p>
+        <h3>Known apps list</h3>
+        <p><a href="/directory.json">directory.json</a> names known app contracts and official websites, each app with its public source. <a href="https://github.com/Sohamkhrt/handsoff/edit/main/web/public/directory.json">Suggest an addition</a>.</p>
+      </section>
+      <section>
+        <h2>Feedback</h2>
+        <p><a href="https://github.com/Sohamkhrt/handsoff/issues/new" target="_blank" rel="noreferrer">Tell us about a wrong or missing result</a>.</p>
+      </section>
+    </main>
+
+    <dialog id="preview" aria-labelledby="preview-title">
+      <h2 id="preview-title">Before your wallet asks</h2>
+      <p>This transaction will:</p>
+      <ul id="preview-lines"></ul>
+      <p id="preview-fee"></p>
+      <form method="dialog" class="actions-row">
+        <button value="no">Cancel</button>
+        <button value="yes" class="primary" autofocus>Continue and sign</button>
+      </form>
+    </dialog>
 
     <dialog id="alarm" aria-labelledby="alarm-title">
       <h2 id="alarm-title">Don't sign this</h2>
@@ -265,7 +449,10 @@
       <button type="button" id="tour-close" class="link">Close</button>
     </div>
 
-    <footer>An independent hackathon project. Not affiliated with or endorsed by the Stellar Development Foundation or DoraHacks.</footer>
+    <footer>
+      <p><a href="#how">How it works</a> · <a href="#limits">Limits</a> · <a href="#help">Privacy and scoring</a> · <a href="https://github.com/Sohamkhrt/handsoff">GitHub</a></p>
+      <p>An independent hackathon project. Not affiliated with or endorsed by the Stellar Development Foundation or DoraHacks.</p>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

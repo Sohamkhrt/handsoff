@@ -7,3 +7,4 @@ dist/
 !.env.production
 .secrets/
 contracts/*/test_snapshots/
+web/server/

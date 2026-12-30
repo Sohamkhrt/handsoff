@@ -1,0 +1,165 @@
+{
+ "about": "Known app contracts and official websites. Add one by pull request with a public source.",
+ "apps": [
+  {
+   "id": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+   "network": "testnet",
+   "name": "Soroswap router",
+   "source": "https://raw.githubusercontent.com/soroswap/core/main/public/testnet.contracts.json"
+  },
+  {
+   "id": "CDP3HMUH6SMS3S7NPGNDJLULCOXXEPSHY4JKUKMBNQMATHDHWXRRJTBY",
+   "network": "testnet",
+   "name": "Soroswap factory",
+   "source": "https://raw.githubusercontent.com/soroswap/core/main/public/testnet.contracts.json"
+  },
+  {
+   "id": "CDV6RX4CGPCOKGTBFS52V3LMWQGZN3LCQTXF5RVPOOCG4XVMHXQ4NTF6",
+   "network": "testnet",
+   "name": "Blend pool factory",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/testnet.contracts.json"
+  },
+  {
+   "id": "CBDVWXT433PRVTUNM56C3JREF3HIZHRBA64NB2C3B2UNCKIS65ZYCLZA",
+   "network": "testnet",
+   "name": "Blend backstop",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/testnet.contracts.json"
+  },
+  {
+   "id": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+   "network": "testnet",
+   "name": "Blend test pool",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/testnet.contracts.json"
+  },
+  {
+   "id": "CA5UTUUPHYL5K22UBRUVC37EARZUGYOSGK3IKIXG2JLCC5ZZLI4BDWDM",
+   "network": "testnet",
+   "name": "Comet pool",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/testnet.contracts.json"
+  },
+  {
+   "id": "CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH",
+   "network": "mainnet",
+   "name": "Soroswap router",
+   "source": "https://raw.githubusercontent.com/soroswap/core/main/public/mainnet.contracts.json"
+  },
+  {
+   "id": "CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2",
+   "network": "mainnet",
+   "name": "Soroswap factory",
+   "source": "https://raw.githubusercontent.com/soroswap/core/main/public/mainnet.contracts.json"
+  },
+  {
+   "id": "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU",
+   "network": "mainnet",
+   "name": "Blend pool factory",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+   "network": "mainnet",
+   "name": "Blend backstop",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CCZD6ESMOGMPWH2KRO4O7RGTAPGTUPFWFQBELQSS7ZUK63V3TZWETGAG",
+   "network": "mainnet",
+   "name": "Blend pool factory (v1)",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CAO3AGAMZVRMHITL36EJ2VZQWKYRPWMQAPDQD5YEOF3GIF7T44U4JAL3",
+   "network": "mainnet",
+   "name": "Blend backstop (v1)",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+   "network": "mainnet",
+   "name": "Blend Fixed pool",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS",
+   "network": "mainnet",
+   "name": "Blend YieldBlox pool",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CDVQVKOY2YSXS2IC7KN6MNASSHPAO7UN2UR2ON4OI2SKMFJNVAMDX6DP",
+   "network": "mainnet",
+   "name": "Blend Fixed pool (v1)",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CBP7NO6F7FRDHSOFQBT2L2UWYIZ2PU76JKVRYAQTG3KZSQLYAOKIF2WB",
+   "network": "mainnet",
+   "name": "Blend YieldBlox pool (v1)",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  },
+  {
+   "id": "CAS3FL6TLZKDGGSISDBWGGPXT3NRR4DYTZD7YOD3HMYO6LTJUVGRVEAM",
+   "network": "mainnet",
+   "name": "Comet pool",
+   "source": "https://raw.githubusercontent.com/blend-capital/blend-utils/main/mainnet.contracts.json"
+  }
+ ],
+ "sites": [
+  {
+   "domain": "stellar.org",
+   "name": "Stellar"
+  },
+  {
+   "domain": "stellar.expert",
+   "name": "StellarExpert"
+  },
+  {
+   "domain": "lobstr.co",
+   "name": "LOBSTR"
+  },
+  {
+   "domain": "freighter.app",
+   "name": "Freighter"
+  },
+  {
+   "domain": "xbull.app",
+   "name": "xBull"
+  },
+  {
+   "domain": "albedo.link",
+   "name": "Albedo"
+  },
+  {
+   "domain": "rabet.io",
+   "name": "Rabet"
+  },
+  {
+   "domain": "stellarx.com",
+   "name": "StellarX"
+  },
+  {
+   "domain": "scopuly.com",
+   "name": "Scopuly"
+  },
+  {
+   "domain": "soroswap.finance",
+   "name": "Soroswap"
+  },
+  {
+   "domain": "blend.capital",
+   "name": "Blend"
+  },
+  {
+   "domain": "aqua.network",
+   "name": "Aquarius"
+  },
+  {
+   "domain": "circle.com",
+   "name": "Circle"
+  },
+  {
+   "domain": "ultracapital.xyz",
+   "name": "Ultra Capital"
+  }
+ ]
+}

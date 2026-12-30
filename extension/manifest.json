@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "HandsOff warning",
+  "version": "0.1.0",
+  "description": "Warns when a website asks Freighter to sign something that hands over access to your Stellar account.",
+  "content_scripts": [{ "matches": ["https://*/*", "http://localhost/*"], "js": ["warn.js"], "run_at": "document_start", "world": "MAIN" }],
+  "host_permissions": ["https://soroban-testnet.stellar.org/*", "https://mainnet.sorobanrpc.com/*"]
+}

@@ -1,7 +1,7 @@
 /**
  * Finds the token allowances an account has granted.
  *
- * Allowances cannot be listed on-chain, so candidates come from three places and
+ * Allowances cannot be listed on-chain, so candidates come from several places and
  * each one is then confirmed with the token's `allowance()` function.
  */
 
@@ -10,7 +10,7 @@ export interface Pair {
   spender: string;
 }
 
-export type Source = "recent" | "known" | "manual";
+export type Source = "recent" | "history" | "known" | "manual";
 
 export interface Candidate extends Pair {
   source: Source;

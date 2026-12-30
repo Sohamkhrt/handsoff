@@ -43,7 +43,8 @@ function type(text: string) {
   const node = $("oneline");
   clearInterval(typing);
   node.setAttribute("aria-label", text);
-  let length = still() ? text.length : 0;
+  // Typing letter by letter only works in the language the line was written in.
+  let length = still() || document.documentElement.lang !== "en" ? text.length : 0;
   node.textContent = text.slice(0, length);
   typing = window.setInterval(() => {
     node.textContent = text.slice(0, ++length);

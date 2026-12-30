@@ -2,7 +2,8 @@
 import { $ } from "./dom.ts";
 import type { Grade } from "./lib/score.ts";
 
-export const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const still = () =>
+  document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const COLOURS: Record<Grade, string> = { DANGER: "#ff7a70", CAREFUL: "#f0b04a", SAFE: "#5fd08a" };
 const TITLE = document.title;

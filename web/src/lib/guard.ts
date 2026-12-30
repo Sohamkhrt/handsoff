@@ -38,3 +38,30 @@ export function assertOnlyRevokes(auth: Authorization[], revoke: Revoke, fee: bi
     }
   }
 }
+
+export interface Change extends Pair {
+  owner: string;
+  amount: bigint;
+  expiry: number;
+}
+
+/** The same check for lowering or renewing one approval: exactly the numbers shown, nothing else. */
+export function assertExactApprove(auth: Authorization[], change: Change, fee: bigint): void {
+  const refuse = (why: string) => {
+    throw new Error(`Stopped before signing: ${why}. Nothing was sent.`);
+  };
+  if (fee > MAX_FEE) refuse("the network fee is far higher than this change should cost");
+  for (const { signer, call } of auth) {
+    const exact =
+      signer === undefined &&
+      call.contract === change.token &&
+      call.fn === "approve" &&
+      call.subs.length === 0 &&
+      call.args.length === 4 &&
+      call.args[0] === change.owner &&
+      call.args[1] === change.spender &&
+      call.args[2] === change.amount &&
+      Number(call.args[3]) === change.expiry;
+    if (!exact) refuse("it would authorize something other than the change you chose");
+  }
+}
