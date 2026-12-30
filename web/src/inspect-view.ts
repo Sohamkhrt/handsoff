@@ -1,6 +1,7 @@
 /** The "check before you sign" screen: paste a transaction, read what it gives away. */
 import { TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import { $, el } from "./dom.ts";
+import { wash } from "./effects.ts";
 import { short } from "./format.ts";
 import { createChain, type Chain } from "./lib/chain.ts";
 import { EXAMPLE_ACCOUNT, NETWORKS } from "./lib/config.ts";
@@ -31,6 +32,7 @@ export function setUpInspect() {
 
   const clear = () => {
     run++;
+    wash(null);
     verdict.textContent = "";
     verdict.className = "";
     list.replaceChildren();
@@ -50,6 +52,7 @@ export function setUpInspect() {
       return;
     }
     verdict.textContent = "Reading…";
+    verdict.className = "summary checking";
     const chain = createChain(network);
     const auth = await authorizations(chain, tx);
     const found: Finding[] = await inspect(tx, auth, (token) => chain.tokenInfo(tx.source, token).catch(() => undefined));
@@ -57,9 +60,10 @@ export function setUpInspect() {
     const level = found[0]?.level ?? "low";
     verdict.textContent = HEADLINE[level];
     verdict.className = `summary ${level}`;
+    wash(level, verdict);
     list.replaceChildren(
       ...found.map((f) => {
-        const li = el("li");
+        const li = el("li", "", "arrive");
         const body = el("div");
         const title = el("div");
         title.append(el("span", f.level, `badge ${f.level}`), el("span", f.title));

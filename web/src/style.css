@@ -32,10 +32,17 @@ button:disabled { cursor: default; opacity: 0.5; }
 details { margin-top: 1.5rem; }
 select { display: block; padding: 0.5rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
 button.link { padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }
-.summary { padding: 0.75rem 1rem; border: 1px solid var(--line); border-left-width: 6px; border-radius: 6px; font-weight: 600; }
-.summary.high { border-left-color: #ff7a70; }
-.summary.medium { border-left-color: #f0b04a; }
-.summary.low { border-left-color: #5fd08a; }
+.summary { display: flex; gap: 0.75rem; align-items: center; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 10px; font-size: 1.15rem; font-weight: 600; background: var(--panel); }
+.summary.high, .summary.medium, .summary.low { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, var(--bg)); animation: verdict 500ms cubic-bezier(0.16, 1, 0.3, 1); }
+.summary.high { --tone: #ff7a70; }
+.summary.medium { --tone: #f0b04a; }
+.summary.low { --tone: #5fd08a; }
+.summary.high::before, .summary.medium::before { content: "!"; }
+.summary.low::before { content: "✓"; }
+.summary.high::before, .summary.medium::before, .summary.low::before { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--tone); color: #000; }
+/* A dot going round, while the search runs. */
+.summary.checking::before { content: ""; flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--violet); animation: spin 0.9s linear infinite; }
+@keyframes verdict { from { transform: scale(0.96); } }
 .badge { display: inline-block; margin-right: 0.5rem; padding: 0 0.4rem; border-radius: 4px; border: 1px solid currentColor; font-size: 0.75rem; text-transform: uppercase; }
 .badge.high { color: #ff7a70; }
 .badge.medium { color: #f0b04a; }
@@ -121,4 +128,96 @@ footer { padding-block: 4rem 2rem; font-size: 0.85rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   .ring { animation: none; }
+}
+
+::selection { background: var(--purple); color: #fff; }
+html { scrollbar-color: #45454d var(--bg); }
+input, textarea { caret-color: var(--violet); }
+.facts dt, progress { font-variant-numeric: tabular-nums; }
+button, .button { transition: background-color 150ms, border-color 150ms, transform 150ms; }
+button:not(:disabled):not(.link):active, .button:active { transform: scale(0.97); }
+button:not(:disabled):not(.link):hover, .button:hover { border-color: var(--violet); }
+progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); accent-color: var(--violet); }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--violet); transition: width 300ms; }
+
+/* The result wash: a flood out from the verdict that settles into a tint. */
+#wash { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 400ms; }
+#wash[data-level] { opacity: 1; background: radial-gradient(120% 90% at 50% 0, var(--tint), var(--deep) 75%); animation: flood 900ms cubic-bezier(0.16, 1, 0.3, 1); }
+#wash[data-level="high"] { --tint: #5c0f12; --deep: #250506; --flash: #b3161c; }
+#wash[data-level="medium"] { --tint: #45300a; --deep: #1c1303; --flash: #8a600c; }
+#wash[data-level="low"] { --tint: #0d3d22; --deep: #04170c; --flash: #14743d; }
+@keyframes flood {
+  from { clip-path: circle(0 at var(--x) var(--y)); background-color: var(--flash); background-image: none; }
+  60% { background-color: var(--flash); background-image: none; }
+  to { clip-path: circle(150% at var(--x) var(--y)); }
+}
+/* Grey text loses contrast on a tinted page, so lift it. */
+body:has(#wash[data-level]) { --muted: #d6d6da; }
+
+.arrive { animation: arrive 450ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes arrive { from { opacity: 0; transform: translateX(-1.5rem); } }
+.leaving { animation: leave 600ms cubic-bezier(0.7, 0, 0.84, 0) forwards; text-decoration: line-through; }
+@keyframes leave { 35% { background: color-mix(in srgb, #5fd08a 25%, transparent); } to { opacity: 0; transform: translateX(40%); } }
+
+.sat { stroke: transparent; stroke-width: 22; cursor: pointer; pointer-events: all; transition: translate 600ms cubic-bezier(0.16, 1, 0.3, 1), opacity 600ms; }
+.sat:hover, .sat:focus-visible { stroke: rgb(255 255 255 / 0.18); outline: none; }
+.sat.cut { translate: var(--dx) var(--dy); opacity: 0; pointer-events: none; }
+.sat.stuck { animation: stuck 400ms; }
+@keyframes stuck { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+/* Dots hold still while being aimed at. */
+.orbit:hover .ring, .orbit:focus-within .ring { animation-play-state: paused; }
+.halo { transition: fill 600ms; fill: #4a1c24; }
+.orbit[data-safe="true"] .halo { fill: #16452b; }
+#orbit-note { min-height: 3em; margin: 0.75rem auto 0; max-width: 24rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  #wash[data-level], .arrive, .summary, .summary.checking::before, .sat.stuck { animation: none; }
+  .leaving { animation: none; opacity: 0.4; }
+  .sat { transition: opacity 200ms; }
+  .sat.cut { translate: none; }
+}
+
+.stage { display: grid; justify-items: center; gap: 0.5rem; margin-top: 1.5rem; padding: 1.25rem; background: var(--panel); border-radius: 12px; text-align: center; }
+.score { margin: 0; }
+.score strong { display: block; font: 600 3.5rem/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.score span { color: var(--muted); font-size: 0.9rem; }
+#orbit-mine { width: 100%; max-width: 23rem; aspect-ratio: 1; overflow: visible; }
+#orbit-mine .spin { animation: spin 70s linear infinite; }
+#orbit-mine .spin.high { animation-duration: 30s; }
+#orbit-mine .spin.medium { animation-duration: 50s; animation-direction: reverse; }
+#orbit-mine:hover .spin, #orbit-mine:focus-within .spin { animation-play-state: paused; }
+.body { cursor: pointer; fill: currentColor; transition: translate 700ms cubic-bezier(0.16, 1, 0.3, 1), opacity 700ms; }
+.body.high { color: #ff7a70; }
+.body.medium { color: #f0b04a; }
+.body.low { color: #5fd08a; }
+.body .hit { fill: transparent; }
+.body:hover .hit, .body:focus-visible .hit { fill: rgb(255 255 255 / 0.14); }
+.body:focus-visible { outline: none; }
+.body .hook, .body .ice { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.body .ice { color: #8fd3ff; }
+.body.cut { translate: var(--dx) var(--dy); opacity: 0; }
+.tether { stroke: #6b6b75; stroke-width: 2; stroke-dasharray: 5 3; }
+.tether.cut { animation: snap 600ms forwards; }
+@keyframes snap { 30% { stroke: #fff; stroke-dasharray: 1 12; } to { opacity: 0; stroke-dasharray: 1 30; } }
+.radar { fill: var(--violet); opacity: 0.25; animation: spin 1.6s linear infinite; }
+.shield { fill: rgb(95 208 138 / 0.18); stroke: #5fd08a; stroke-width: 3; transform-origin: 0 0; animation: close 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes close { from { transform: scale(2.6); opacity: 0; } }
+#checker li.flash { animation: flash 1.4s; }
+@keyframes flash { 20%, 60% { background: color-mix(in srgb, var(--violet) 30%, transparent); } }
+.scene { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
+.party { padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 8px; }
+.scene .track { position: relative; width: 7rem; height: 1rem; }
+.coin { position: absolute; left: 0; top: 0; width: 1rem; height: 1rem; border-radius: 50%; background: #f0b04a; opacity: 0; }
+.playing .coin { animation: drain 1.2s cubic-bezier(0.5, 0, 0.5, 1) 3; }
+.playing .coin:nth-child(2) { animation-delay: 0.2s; }
+.playing .coin:nth-child(3) { animation-delay: 0.4s; }
+@keyframes drain { 15% { opacity: 1; } 85% { opacity: 1; } to { left: 6rem; opacity: 0; } }
+.playing .party:first-child { animation: drained 4s forwards; }
+@keyframes drained { 70%, to { border-color: #ff7a70; color: #ff7a70; } }
+.harmless .coin, .harmless .party:first-child { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  #orbit-mine .spin, .radar, .shield, .playing .coin, .playing .party:first-child { animation: none; }
+  .tether.cut { animation: none; opacity: 0; }
+  .body.cut { translate: none; }
 }
