@@ -29,6 +29,23 @@ address. No wallet is needed to look.
 - **Shareable results.** The page address holds the network and account, so a
   link opens the same check.
 
+## Seeing the result
+
+- A safety score, gauge and verdict stamp, and the page tinted red, amber or
+  green. Your wallet is drawn with everything that can reach it circling round.
+- A replay of the worst case, expiry countdowns, filters and sorting.
+- **No wallet needed to try revoking:** "make a practice wallet" creates a
+  throwaway testnet account in the browser, with approvals and an extra key you
+  can remove for real. Its key stays in the tab.
+- Fix everything risky in one go, with a list to untick from and a receipt for
+  each transaction.
+- Take it with you: score card image, clean-wallet badge, copied report, and a
+  note of what changed since your last check (kept in your browser only).
+- A short tour, plain explanations of the jargon, and a three-question quiz.
+  Sounds are off unless you turn them on, and motion follows your system setting.
+
+The score is a fixed set of rules in `web/src/lib/score.ts`, not a security rating.
+
 ## Check before you sign
 
 Paste the transaction an app wants you to sign (base64 XDR) and HandsOff says in

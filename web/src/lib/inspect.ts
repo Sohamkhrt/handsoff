@@ -8,6 +8,10 @@ export interface Finding {
   level: Level;
   title: string;
   detail: string;
+  /** The same thing as one everyday sentence. */
+  plain?: string;
+  /** What could walk out of the wallet, for the picture. */
+  leaves?: string;
 }
 
 type Op = Transaction["operations"][number];
@@ -19,7 +23,12 @@ export interface Token {
 
 export type TokenLookup = (contract: string) => Promise<Token | undefined>;
 
-const finding = (level: Level, title: string, detail = ""): Finding => ({ level, title, detail });
+const finding = (level: Level, title: string, detail = "", extra: Partial<Finding> = {}): Finding => ({
+  level,
+  title,
+  detail,
+  ...extra,
+});
 
 const assetName = (asset: unknown) =>
   asset instanceof Asset ? (asset.isNative() ? "XLM" : asset.getCode()) : "pool shares";
@@ -27,10 +36,14 @@ const assetName = (asset: unknown) =>
 /** One operation other than a contract call, which `describeCalls` handles. */
 export function describeOperation(op: Op, source: string): Finding {
   const from = op.source && op.source !== source ? ` (from account ${short(op.source)})` : "";
-  const make = (level: Level, title: string, detail = "") => finding(level, title + from, detail);
+  const make = (level: Level, title: string, detail = "", extra?: Partial<Finding>) =>
+    finding(level, title + from, detail, extra);
   switch (op.type) {
     case "payment":
-      return make("medium", `Sends ${op.amount} ${assetName(op.asset)}`, `To ${op.destination}`);
+      return make("medium", `Sends ${op.amount} ${assetName(op.asset)}`, `To ${op.destination}`, {
+        plain: `This sends ${op.amount} ${assetName(op.asset)} to someone else.`,
+        leaves: `${op.amount} ${assetName(op.asset)}`,
+      });
     case "pathPaymentStrictSend":
       return make("medium", `Swaps and sends ${op.sendAmount} ${assetName(op.sendAsset)}`, `To ${op.destination}`);
     case "pathPaymentStrictReceive":
@@ -38,7 +51,10 @@ export function describeOperation(op: Op, source: string): Finding {
     case "createAccount":
       return make("medium", `Sends ${op.startingBalance} XLM to open a new account`, `To ${op.destination}`);
     case "accountMerge":
-      return make("high", "Closes your account and sends away all its XLM", `To ${op.destination}`);
+      return make("high", "Closes your account and sends away all its XLM", `To ${op.destination}`, {
+        plain: "This takes all your XLM and closes your account.",
+        leaves: "All your XLM",
+      });
     case "setOptions":
       return describeOptions(op, make);
     case "changeTrust":
@@ -64,13 +80,17 @@ export function describeOperation(op: Op, source: string): Finding {
   }
 }
 
-function describeOptions(op: Extract<Op, { type: "setOptions" }>, make: (l: Level, t: string, d?: string) => Finding): Finding {
+function describeOptions(op: Extract<Op, { type: "setOptions" }>, make: (l: Level, t: string, d?: string, e?: Partial<Finding>) => Finding): Finding {
   const signer = op.signer as { weight?: number; ed25519PublicKey?: string } | undefined;
   if (signer && Number(signer.weight) > 0) {
-    return make("high", "Adds another key that can sign for your account", signer.ed25519PublicKey ?? "A hash or pre-signed key");
+    return make("high", "Adds another key that can sign for your account", signer.ed25519PublicKey ?? "A hash or pre-signed key", {
+      plain: "This lets someone else sign for your account.",
+    });
   }
   if (op.masterWeight !== undefined && Number(op.masterWeight) === 0) {
-    return make("high", "Turns off your own key", "You could lose control of the account.");
+    return make("high", "Turns off your own key", "You could lose control of the account.", {
+      plain: "This locks you out of your own account.",
+    });
   }
   if ([op.masterWeight, op.lowThreshold, op.medThreshold, op.highThreshold].some((v) => v !== undefined)) {
     return make("high", "Changes how many signatures your account needs");
@@ -105,7 +125,12 @@ async function describeCall(call: Invocation, by: string, nested: boolean, token
     const spender = String(args[1]);
     if (args[2] === 0n) return finding("low", `Removes an approval${by}`, `For ${spender}.${inside}`);
     const amount = await amountOf(args[2]);
-    return finding("high", `Lets ${short(spender)} spend ${amount.text}${by}`, `${spender} can take it later without asking again.${inside}`);
+    const info = await token(contract);
+    const symbol = info?.symbol ?? "of this token";
+    return finding("high", `Lets ${short(spender)} spend ${amount.text}${by}`, `${spender} can take it later without asking again.${inside}`, {
+      plain: amount.unlimited ? `This lets them take all your ${symbol}.` : `This lets them take up to ${amount.text} from you.`,
+      leaves: amount.unlimited ? `All your ${symbol}` : amount.text,
+    });
   }
   const moves: Record<string, [number, number]> = { transfer: [1, 2], transfer_from: [2, 3], burn: [-1, 1], burn_from: [-1, 2] };
   const shape = moves[fn];
@@ -113,7 +138,10 @@ async function describeCall(call: Invocation, by: string, nested: boolean, token
     const [to, value] = shape;
     const amount = await amountOf(args[value]);
     const where = to < 0 ? "Destroys the tokens." : `To ${String(args[to])}.`;
-    return finding("medium", `${to < 0 ? "Burns" : "Sends"} ${amount.text}${by}`, where + inside);
+    return finding("medium", `${to < 0 ? "Burns" : "Sends"} ${amount.text}${by}`, where + inside, {
+      plain: `This ${to < 0 ? "destroys" : "sends away"} ${amount.text} of yours.`,
+      leaves: amount.text,
+    });
   }
   if (!contract) return finding("medium", `Deploys a contract${by}`, inside.trim());
   return finding("medium", `Uses your permission to run "${fn}"${by}`, `On contract ${contract}.${inside}`);

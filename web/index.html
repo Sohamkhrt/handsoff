@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" id="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%239a86ee' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%239a86ee'/%3E%3C/svg%3E" />
     <title>HandsOff: who can move your money on Stellar?</title>
     <meta name="description" content="See which apps, keys and issuers can move your money on Stellar, and take that access back." />
     <script>
@@ -14,12 +15,14 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <div id="wash" aria-hidden="true"></div>
     <header class="top">
       <a class="brand" href="/"><span aria-hidden="true"></span>HandsOff</a>
       <nav>
         <a href="#how">How it works</a>
         <a href="#inspect">Before you sign</a>
         <a href="#limits">Limits</a>
+        <button type="button" id="sound" class="link" aria-pressed="false">Sounds off</button>
         <a href="https://github.com/Sohamkhrt/handsoff">GitHub</a>
         <a class="button" href="#check">Check an account</a>
       </nav>
@@ -34,6 +37,7 @@
           <div class="actions">
             <a class="button primary" href="#check">Check an account</a>
             <button type="button" id="demo">Try an example</button>
+            <button type="button" id="tour-start">30-second tour</button>
           </div>
           <dl class="facts">
             <div><dt>10</dt><dd>approvals revoked with one signature</dd></div>
@@ -42,8 +46,10 @@
           </dl>
         </div>
         <figure>
-          <svg class="orbit" viewBox="0 0 480 480" role="img" aria-label="Your wallet in the middle, circled by three orbits: apps, keys and issuers"><g class="field"><circle cx="24" cy="24" r="1.5"/><circle cx="24" cy="60" r="1.5"/><circle cx="24" cy="96" r="1.5"/><circle cx="24" cy="132" r="1.5"/><circle cx="24" cy="168" r="1.5"/><circle cx="24" cy="204" r="1.5"/><circle cx="24" cy="240" r="1.5"/><circle cx="24" cy="276" r="1.5"/><circle cx="24" cy="312" r="1.5"/><circle cx="24" cy="348" r="1.5"/><circle cx="24" cy="384" r="1.5"/><circle cx="24" cy="420" r="1.5"/><circle cx="24" cy="456" r="1.5"/><circle cx="60" cy="24" r="1.5"/><circle cx="60" cy="60" r="1.5"/><circle cx="60" cy="96" r="1.5"/><circle cx="60" cy="132" r="1.5"/><circle cx="60" cy="168" r="2.2"/><circle cx="60" cy="204" r="2.2"/><circle cx="60" cy="240" r="2.2"/><circle cx="60" cy="276" r="2.2"/><circle cx="60" cy="312" r="2.2"/><circle cx="60" cy="348" r="1.5"/><circle cx="60" cy="384" r="1.5"/><circle cx="60" cy="420" r="1.5"/><circle cx="60" cy="456" r="1.5"/><circle cx="96" cy="24" r="1.5"/><circle cx="96" cy="60" r="1.5"/><circle cx="96" cy="96" r="1.5"/><circle cx="96" cy="132" r="2.2"/><circle cx="96" cy="168" r="1.5"/><circle cx="96" cy="204" r="1.5"/><circle cx="96" cy="240" r="2.2"/><circle cx="96" cy="276" r="1.5"/><circle cx="96" cy="312" r="1.5"/><circle cx="96" cy="348" r="2.2"/><circle cx="96" cy="384" r="1.5"/><circle cx="96" cy="420" r="1.5"/><circle cx="96" cy="456" r="1.5"/><circle cx="132" cy="24" r="1.5"/><circle cx="132" cy="60" r="1.5"/><circle cx="132" cy="96" r="2.2"/><circle cx="132" cy="132" r="1.5"/><circle cx="132" cy="168" r="2.2"/><circle cx="132" cy="204" r="1.5"/><circle cx="132" cy="240" r="1.5"/><circle cx="132" cy="276" r="1.5"/><circle cx="132" cy="312" r="2.2"/><circle cx="132" cy="348" r="1.5"/><circle cx="132" cy="384" r="2.2"/><circle cx="132" cy="420" r="1.5"/><circle cx="132" cy="456" r="1.5"/><circle cx="168" cy="24" r="1.5"/><circle cx="168" cy="60" r="2.2"/><circle cx="168" cy="96" r="1.5"/><circle cx="168" cy="132" r="2.2"/><circle cx="168" cy="168" r="1.5"/><circle cx="168" cy="204" r="2.2"/><circle cx="168" cy="240" r="2.2"/><circle cx="168" cy="276" r="2.2"/><circle cx="168" cy="312" r="1.5"/><circle cx="168" cy="348" r="2.2"/><circle cx="168" cy="384" r="1.5"/><circle cx="168" cy="420" r="2.2"/><circle cx="168" cy="456" r="1.5"/><circle cx="204" cy="24" r="1.5"/><circle cx="204" cy="60" r="2.2"/><circle cx="204" cy="96" r="1.5"/><circle cx="204" cy="132" r="1.5"/><circle cx="204" cy="168" r="2.2"/><circle cx="204" cy="204" r="1.5"/><circle cx="204" cy="276" r="1.5"/><circle cx="204" cy="312" r="2.2"/><circle cx="204" cy="348" r="1.5"/><circle cx="204" cy="384" r="1.5"/><circle cx="204" cy="420" r="2.2"/><circle cx="204" cy="456" r="1.5"/><circle cx="240" cy="24" r="1.5"/><circle cx="240" cy="60" r="2.2"/><circle cx="240" cy="96" r="2.2"/><circle cx="240" cy="132" r="1.5"/><circle cx="240" cy="168" r="2.2"/><circle cx="240" cy="312" r="2.2"/><circle cx="240" cy="348" r="1.5"/><circle cx="240" cy="384" r="2.2"/><circle cx="240" cy="420" r="2.2"/><circle cx="240" cy="456" r="1.5"/><circle cx="276" cy="24" r="1.5"/><circle cx="276" cy="60" r="2.2"/><circle cx="276" cy="96" r="1.5"/><circle cx="276" cy="132" r="1.5"/><circle cx="276" cy="168" r="2.2"/><circle cx="276" cy="204" r="1.5"/><circle cx="276" cy="276" r="1.5"/><circle cx="276" cy="312" r="2.2"/><circle cx="276" cy="348" r="1.5"/><circle cx="276" cy="384" r="1.5"/><circle cx="276" cy="420" r="2.2"/><circle cx="276" cy="456" r="1.5"/><circle cx="312" cy="24" r="1.5"/><circle cx="312" cy="60" r="2.2"/><circle cx="312" cy="96" r="1.5"/><circle cx="312" cy="132" r="2.2"/><circle cx="312" cy="168" r="1.5"/><circle cx="312" cy="204" r="2.2"/><circle cx="312" cy="240" r="2.2"/><circle cx="312" cy="276" r="2.2"/><circle cx="312" cy="312" r="1.5"/><circle cx="312" cy="348" r="2.2"/><circle cx="312" cy="384" r="1.5"/><circle cx="312" cy="420" r="2.2"/><circle cx="312" cy="456" r="1.5"/><circle cx="348" cy="24" r="1.5"/><circle cx="348" cy="60" r="1.5"/><circle cx="348" cy="96" r="2.2"/><circle cx="348" cy="132" r="1.5"/><circle cx="348" cy="168" r="2.2"/><circle cx="348" cy="204" r="1.5"/><circle cx="348" cy="240" r="1.5"/><circle cx="348" cy="276" r="1.5"/><circle cx="348" cy="312" r="2.2"/><circle cx="348" cy="348" r="1.5"/><circle cx="348" cy="384" r="2.2"/><circle cx="348" cy="420" r="1.5"/><circle cx="348" cy="456" r="1.5"/><circle cx="384" cy="24" r="1.5"/><circle cx="384" cy="60" r="1.5"/><circle cx="384" cy="96" r="1.5"/><circle cx="384" cy="132" r="2.2"/><circle cx="384" cy="168" r="1.5"/><circle cx="384" cy="204" r="1.5"/><circle cx="384" cy="240" r="2.2"/><circle cx="384" cy="276" r="1.5"/><circle cx="384" cy="312" r="1.5"/><circle cx="384" cy="348" r="2.2"/><circle cx="384" cy="384" r="1.5"/><circle cx="384" cy="420" r="1.5"/><circle cx="384" cy="456" r="1.5"/><circle cx="420" cy="24" r="1.5"/><circle cx="420" cy="60" r="1.5"/><circle cx="420" cy="96" r="1.5"/><circle cx="420" cy="132" r="1.5"/><circle cx="420" cy="168" r="2.2"/><circle cx="420" cy="204" r="2.2"/><circle cx="420" cy="240" r="2.2"/><circle cx="420" cy="276" r="2.2"/><circle cx="420" cy="312" r="2.2"/><circle cx="420" cy="348" r="1.5"/><circle cx="420" cy="384" r="1.5"/><circle cx="420" cy="420" r="1.5"/><circle cx="420" cy="456" r="1.5"/><circle cx="456" cy="24" r="1.5"/><circle cx="456" cy="60" r="1.5"/><circle cx="456" cy="96" r="1.5"/><circle cx="456" cy="132" r="1.5"/><circle cx="456" cy="168" r="1.5"/><circle cx="456" cy="204" r="1.5"/><circle cx="456" cy="240" r="1.5"/><circle cx="456" cy="276" r="1.5"/><circle cx="456" cy="312" r="1.5"/><circle cx="456" cy="348" r="1.5"/><circle cx="456" cy="384" r="1.5"/><circle cx="456" cy="420" r="1.5"/><circle cx="456" cy="456" r="1.5"/></g><g class="ring apps"><circle class="track" cx="240" cy="240" r="78"/><circle class="sat" cx="313.3" cy="266.7" r="9"/><circle class="sat" cx="172.5" cy="279.0" r="6"/><circle class="sat" cx="233.2" cy="162.3" r="6"/></g><g class="ring keys"><circle class="track" cx="240" cy="240" r="134"/><circle class="sat" cx="349.8" cy="163.1" r="9"/><circle class="sat" cx="194.2" cy="365.9" r="6"/></g><g class="ring issuers"><circle class="track" cx="240" cy="240" r="190"/><circle class="sat" cx="349.0" cy="395.6" r="9"/><circle class="sat" cx="61.5" cy="175.0" r="6"/><circle class="sat" cx="289.2" cy="56.5" r="6"/></g><circle class="halo" cx="240" cy="240" r="34"/><circle class="core" cx="240" cy="240" r="15"/></svg>
+          <svg class="orbit" viewBox="0 0 480 480" role="group" aria-label="Your wallet in the middle, circled by three orbits: apps, keys and issuers"><g class="field"><circle cx="24" cy="24" r="1.5"/><circle cx="24" cy="60" r="1.5"/><circle cx="24" cy="96" r="1.5"/><circle cx="24" cy="132" r="1.5"/><circle cx="24" cy="168" r="1.5"/><circle cx="24" cy="204" r="1.5"/><circle cx="24" cy="240" r="1.5"/><circle cx="24" cy="276" r="1.5"/><circle cx="24" cy="312" r="1.5"/><circle cx="24" cy="348" r="1.5"/><circle cx="24" cy="384" r="1.5"/><circle cx="24" cy="420" r="1.5"/><circle cx="24" cy="456" r="1.5"/><circle cx="60" cy="24" r="1.5"/><circle cx="60" cy="60" r="1.5"/><circle cx="60" cy="96" r="1.5"/><circle cx="60" cy="132" r="1.5"/><circle cx="60" cy="168" r="2.2"/><circle cx="60" cy="204" r="2.2"/><circle cx="60" cy="240" r="2.2"/><circle cx="60" cy="276" r="2.2"/><circle cx="60" cy="312" r="2.2"/><circle cx="60" cy="348" r="1.5"/><circle cx="60" cy="384" r="1.5"/><circle cx="60" cy="420" r="1.5"/><circle cx="60" cy="456" r="1.5"/><circle cx="96" cy="24" r="1.5"/><circle cx="96" cy="60" r="1.5"/><circle cx="96" cy="96" r="1.5"/><circle cx="96" cy="132" r="2.2"/><circle cx="96" cy="168" r="1.5"/><circle cx="96" cy="204" r="1.5"/><circle cx="96" cy="240" r="2.2"/><circle cx="96" cy="276" r="1.5"/><circle cx="96" cy="312" r="1.5"/><circle cx="96" cy="348" r="2.2"/><circle cx="96" cy="384" r="1.5"/><circle cx="96" cy="420" r="1.5"/><circle cx="96" cy="456" r="1.5"/><circle cx="132" cy="24" r="1.5"/><circle cx="132" cy="60" r="1.5"/><circle cx="132" cy="96" r="2.2"/><circle cx="132" cy="132" r="1.5"/><circle cx="132" cy="168" r="2.2"/><circle cx="132" cy="204" r="1.5"/><circle cx="132" cy="240" r="1.5"/><circle cx="132" cy="276" r="1.5"/><circle cx="132" cy="312" r="2.2"/><circle cx="132" cy="348" r="1.5"/><circle cx="132" cy="384" r="2.2"/><circle cx="132" cy="420" r="1.5"/><circle cx="132" cy="456" r="1.5"/><circle cx="168" cy="24" r="1.5"/><circle cx="168" cy="60" r="2.2"/><circle cx="168" cy="96" r="1.5"/><circle cx="168" cy="132" r="2.2"/><circle cx="168" cy="168" r="1.5"/><circle cx="168" cy="204" r="2.2"/><circle cx="168" cy="240" r="2.2"/><circle cx="168" cy="276" r="2.2"/><circle cx="168" cy="312" r="1.5"/><circle cx="168" cy="348" r="2.2"/><circle cx="168" cy="384" r="1.5"/><circle cx="168" cy="420" r="2.2"/><circle cx="168" cy="456" r="1.5"/><circle cx="204" cy="24" r="1.5"/><circle cx="204" cy="60" r="2.2"/><circle cx="204" cy="96" r="1.5"/><circle cx="204" cy="132" r="1.5"/><circle cx="204" cy="168" r="2.2"/><circle cx="204" cy="204" r="1.5"/><circle cx="204" cy="276" r="1.5"/><circle cx="204" cy="312" r="2.2"/><circle cx="204" cy="348" r="1.5"/><circle cx="204" cy="384" r="1.5"/><circle cx="204" cy="420" r="2.2"/><circle cx="204" cy="456" r="1.5"/><circle cx="240" cy="24" r="1.5"/><circle cx="240" cy="60" r="2.2"/><circle cx="240" cy="96" r="2.2"/><circle cx="240" cy="132" r="1.5"/><circle cx="240" cy="168" r="2.2"/><circle cx="240" cy="312" r="2.2"/><circle cx="240" cy="348" r="1.5"/><circle cx="240" cy="384" r="2.2"/><circle cx="240" cy="420" r="2.2"/><circle cx="240" cy="456" r="1.5"/><circle cx="276" cy="24" r="1.5"/><circle cx="276" cy="60" r="2.2"/><circle cx="276" cy="96" r="1.5"/><circle cx="276" cy="132" r="1.5"/><circle cx="276" cy="168" r="2.2"/><circle cx="276" cy="204" r="1.5"/><circle cx="276" cy="276" r="1.5"/><circle cx="276" cy="312" r="2.2"/><circle cx="276" cy="348" r="1.5"/><circle cx="276" cy="384" r="1.5"/><circle cx="276" cy="420" r="2.2"/><circle cx="276" cy="456" r="1.5"/><circle cx="312" cy="24" r="1.5"/><circle cx="312" cy="60" r="2.2"/><circle cx="312" cy="96" r="1.5"/><circle cx="312" cy="132" r="2.2"/><circle cx="312" cy="168" r="1.5"/><circle cx="312" cy="204" r="2.2"/><circle cx="312" cy="240" r="2.2"/><circle cx="312" cy="276" r="2.2"/><circle cx="312" cy="312" r="1.5"/><circle cx="312" cy="348" r="2.2"/><circle cx="312" cy="384" r="1.5"/><circle cx="312" cy="420" r="2.2"/><circle cx="312" cy="456" r="1.5"/><circle cx="348" cy="24" r="1.5"/><circle cx="348" cy="60" r="1.5"/><circle cx="348" cy="96" r="2.2"/><circle cx="348" cy="132" r="1.5"/><circle cx="348" cy="168" r="2.2"/><circle cx="348" cy="204" r="1.5"/><circle cx="348" cy="240" r="1.5"/><circle cx="348" cy="276" r="1.5"/><circle cx="348" cy="312" r="2.2"/><circle cx="348" cy="348" r="1.5"/><circle cx="348" cy="384" r="2.2"/><circle cx="348" cy="420" r="1.5"/><circle cx="348" cy="456" r="1.5"/><circle cx="384" cy="24" r="1.5"/><circle cx="384" cy="60" r="1.5"/><circle cx="384" cy="96" r="1.5"/><circle cx="384" cy="132" r="2.2"/><circle cx="384" cy="168" r="1.5"/><circle cx="384" cy="204" r="1.5"/><circle cx="384" cy="240" r="2.2"/><circle cx="384" cy="276" r="1.5"/><circle cx="384" cy="312" r="1.5"/><circle cx="384" cy="348" r="2.2"/><circle cx="384" cy="384" r="1.5"/><circle cx="384" cy="420" r="1.5"/><circle cx="384" cy="456" r="1.5"/><circle cx="420" cy="24" r="1.5"/><circle cx="420" cy="60" r="1.5"/><circle cx="420" cy="96" r="1.5"/><circle cx="420" cy="132" r="1.5"/><circle cx="420" cy="168" r="2.2"/><circle cx="420" cy="204" r="2.2"/><circle cx="420" cy="240" r="2.2"/><circle cx="420" cy="276" r="2.2"/><circle cx="420" cy="312" r="2.2"/><circle cx="420" cy="348" r="1.5"/><circle cx="420" cy="384" r="1.5"/><circle cx="420" cy="420" r="1.5"/><circle cx="420" cy="456" r="1.5"/><circle cx="456" cy="24" r="1.5"/><circle cx="456" cy="60" r="1.5"/><circle cx="456" cy="96" r="1.5"/><circle cx="456" cy="132" r="1.5"/><circle cx="456" cy="168" r="1.5"/><circle cx="456" cy="204" r="1.5"/><circle cx="456" cy="240" r="1.5"/><circle cx="456" cy="276" r="1.5"/><circle cx="456" cy="312" r="1.5"/><circle cx="456" cy="348" r="1.5"/><circle cx="456" cy="384" r="1.5"/><circle cx="456" cy="420" r="1.5"/><circle cx="456" cy="456" r="1.5"/></g><g class="ring apps"><circle class="track" cx="240" cy="240" r="78"/><circle class="sat" cx="313.3" cy="266.7" r="9"/><circle class="sat" cx="172.5" cy="279.0" r="6"/><circle class="sat" cx="233.2" cy="162.3" r="6"/></g><g class="ring keys"><circle class="track" cx="240" cy="240" r="134"/><circle class="sat" cx="349.8" cy="163.1" r="9"/><circle class="sat" cx="194.2" cy="365.9" r="6"/></g><g class="ring issuers"><circle class="track" cx="240" cy="240" r="190"/><circle class="sat" cx="349.0" cy="395.6" r="9"/><circle class="sat" cx="61.5" cy="175.0" r="6"/><circle class="sat" cx="289.2" cy="56.5" r="6"/></g><circle class="halo" cx="240" cy="240" r="34"/><circle class="core" cx="240" cy="240" r="15"/></svg>
           <figcaption><span class="apps">Apps</span><span class="keys">Keys</span><span class="issuers">Issuers</span></figcaption>
+          <p id="orbit-note" class="note" aria-live="polite"></p>
+          <button type="button" id="orbit-reset" class="link note" hidden>Put them back</button>
         </figure>
       </section>
 
@@ -53,7 +59,7 @@
           <article class="apps">
             <h3>Apps you approved</h3>
             <p>An app you tried may still be allowed to spend your tokens, sometimes with no limit, long after you stopped using it.</p>
-            <p class="can">You can revoke these on testnet.</p>
+            <p class="can">You can <span class="term" tabindex="0" data-meaning="Set the approval to zero, so the app can spend nothing">revoke</span> these on <span class="term" tabindex="0" data-meaning="A practice copy of Stellar where money is not real">testnet</span>.</p>
           </article>
           <article class="keys">
             <h3>Extra signing keys</h3>
@@ -99,6 +105,14 @@
         </div>
       </section>
 
+      <section class="quiz">
+        <h2>Can you spot the danger?</h2>
+        <p id="quiz-ask"></p>
+        <div id="quiz-answers" class="row"></div>
+        <p id="quiz-note" role="status"></p>
+        <button type="button" id="quiz-next" hidden></button>
+      </section>
+
       <section>
         <h2>Open source</h2>
         <p>The revoke contract sets your allowances to zero in one signed call. It stores nothing and has no admin.</p>
@@ -119,21 +133,67 @@
         </select>
         <label for="address">Account address</label>
         <div class="row">
-          <input id="address" placeholder="G…" autocomplete="off" spellcheck="false" required />
+          <span id="ring"><input id="address" placeholder="G…" autocomplete="off" spellcheck="false" required /></span>
           <button type="submit">Check</button>
           <button type="button" id="connect">Connect wallet</button>
         </div>
-        <p class="note">No wallet? <button type="button" id="example" class="link">Try an example account</button></p>
+        <p class="note">No wallet? <button type="button" id="example" class="link">Try an example account</button>, or <button type="button" id="practice" class="link">make a practice wallet and revoke for real</button> on testnet.</p>
       </form>
 
       <p id="status" role="status"></p>
 
       <div id="results" hidden>
         <p id="summary" class="summary"></p>
+        <ol id="steps" aria-label="Progress">
+          <li id="step-keys">Signing keys</li>
+          <li id="step-apps">App approvals</li>
+          <li id="step-issuers">Asset issuers</li>
+        </ol>
         <p class="note"><button type="button" id="share" class="link">Copy a link to this check</button></p>
+        <div class="stage" id="stage">
+          <svg class="gauge" viewBox="0 0 200 110" aria-hidden="true">
+            <path d="M20 100A80 80 0 0 1 60 30.7" stroke="#ff7a70" /><path d="M60 30.7A80 80 0 0 1 140 30.7" stroke="#f0b04a" /><path d="M140 30.7A80 80 0 0 1 180 100" stroke="#5fd08a" />
+            <g id="needle"><line x1="100" y1="100" x2="100" y2="34" /><circle cx="100" cy="100" r="7" /></g>
+          </svg>
+          <p class="score"><strong id="score">…</strong><span>safety score out of 100</span></p>
+          <p id="stamp" class="stamp"></p>
+          <p id="oneline"></p>
+          <p class="note" id="count"></p>
+          <svg id="orbit-mine" role="group" aria-label="What can reach this account"></svg>
+          <p class="note" id="picked" aria-live="polite">Click anything circling your wallet to see what it can do.</p>
+          <p id="before-after"></p>
+          <p class="note" id="compare"></p>
+          <button type="button" id="replay-button" hidden>What's the worst that could happen?</button>
+          <div id="replay" hidden>
+            <div class="scene" aria-hidden="true">
+              <span class="party">Your wallet</span>
+              <span class="track"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span>
+              <span class="party" id="replay-who"></span>
+            </div>
+            <p><strong id="replay-what"></strong> could leave your wallet. <span id="replay-line"></span></p>
+            <p class="note">A replay of what is allowed, not something that has happened.</p>
+          </div>
+          <p id="takeaway" class="actions-row" hidden>
+            <button type="button" id="card-button">Download score card</button>
+            <button type="button" id="copy-report">Copy report</button>
+            <button type="button" id="badge-button" hidden>Download clean badge</button>
+          </p>
+        </div>
+        <p class="row tools">
+          <label>Show <select id="filter"><option value="all">all risks</option><option value="high">high only</option><option value="medium">medium only</option><option value="low">low only</option></select></label>
+          <label>Sort <select id="sort"><option value="worst">worst first</option><option value="best">best first</option></select></label>
+          <button type="button" id="fix-all" class="primary" hidden>Fix everything risky</button>
+        </p>
+        <div id="fix-list" hidden>
+          <p>Each step is signed in your wallet. Untick anything you want to keep.</p>
+          <div id="fix-items"></div>
+          <button type="button" id="fix-confirm" class="primary">Remove the ticked ones</button>
+        </div>
+        <div id="receipts" hidden><h2>Receipts</h2><ul id="receipt-list"></ul></div>
         <section>
-          <h2>Apps that can spend your tokens</h2>
+          <h2>Apps that can spend your <span class="term" tabindex="0" data-meaning="Digital money or points held by your account">tokens</span></h2>
           <p class="note" id="coverage"></p>
+          <progress id="scan" max="1" value="0" aria-label="Known apps checked" hidden></progress>
           <ul id="approvals"></ul>
           <button type="button" id="revoke" disabled>Revoke selected</button>
 
@@ -150,12 +210,12 @@
         </section>
 
         <section>
-          <h2>Other keys that can sign for you</h2>
+          <h2>Other <span class="term" tabindex="0" data-meaning="A secret that can approve payments from your account">keys</span> that can sign for you</h2>
           <ul id="signers"></ul>
         </section>
 
         <section>
-          <h2>Issuers that can freeze or take back your assets</h2>
+          <h2><span class="term" tabindex="0" data-meaning="Whoever created an asset. Some keep the power to freeze it">Issuers</span> that can freeze or take back your assets</h2>
           <p class="note">These powers belong to the asset. To give them up, sell or return the asset.</p>
           <ul id="assets"></ul>
         </section>
@@ -176,12 +236,34 @@
         <div class="row">
           <button type="submit">Explain it</button>
           <button type="button" id="xdr-example">Try a risky example</button>
+          <button type="button" id="xdr-airdrop">Fake reward scam</button>
+          <button type="button" id="xdr-takeover">Account takeover</button>
+          <button type="button" id="xdr-safe">A safe one</button>
         </div>
+        <p class="note">You can also drop a text file with the transaction onto the box.</p>
       </form>
       <p id="verdict" role="status"></p>
+      <p id="plain"></p>
+      <div id="leaving" class="scene playing" hidden aria-hidden="true">
+        <span class="party">Your wallet</span>
+        <span class="track"><span class="coin"></span><span class="coin"></span><span class="coin"></span></span>
+        <span class="party" id="leaving-what"></span>
+      </div>
       <ul id="findings"></ul>
       <p class="note" id="xdr-source"></p>
     </main>
+
+    <dialog id="alarm" aria-labelledby="alarm-title">
+      <h2 id="alarm-title">Don't sign this</h2>
+      <p id="alarm-plain"></p>
+      <form method="dialog"><button class="primary" autofocus>Get me out</button></form>
+      <button type="button" id="alarm-hold"><span>Hold to show the details anyway</span></button>
+    </dialog>
+    <div id="tour" role="dialog" aria-label="Tour" hidden>
+      <p id="tour-text"></p>
+      <button type="button" id="tour-next" class="primary">Next</button>
+      <button type="button" id="tour-close" class="link">Close</button>
+    </div>
 
     <footer>An independent hackathon project. Not affiliated with or endorsed by the Stellar Development Foundation or DoraHacks.</footer>
     <script type="module" src="/src/main.ts"></script>

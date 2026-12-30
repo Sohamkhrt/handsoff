@@ -15,6 +15,7 @@ export function row(title: string, detail: string, risk?: Risk, ...controls: HTM
   const body = el("div");
   body.append(el("div", title), el("small", detail));
   if (risk) {
+    li.dataset.level = risk.level;
     const line = el("div");
     line.append(el("span", risk.level, `badge ${risk.level}`), el("small", risk.reason));
     body.append(line);

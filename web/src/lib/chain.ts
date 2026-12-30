@@ -2,6 +2,7 @@
 import {
   Account,
   Address,
+  Asset,
   BASE_FEE,
   Contract,
   Horizon,
@@ -178,6 +179,32 @@ export function createChain(network: Network) {
     });
   }
 
+  /**
+   * Gives a brand new testnet account two approvals of its own XLM and an extra
+   * signing key, so that revoking can be tried without installing a wallet.
+   */
+  async function setUpPractice(owner: string, spenders: string[], helper: string, sign: Sign, step: (text: string) => void) {
+    const xlm = Asset.native().contractId(network.passphrase);
+    const { sequence } = await withRetry(() => server.getLatestLedger());
+    const amounts = [2n ** 126n, 2_500_000_000n];
+    for (const [i, spender] of spenders.entries()) {
+      step(`Approving test app ${i + 1} of ${spenders.length}…`);
+      await submit(
+        owner,
+        new Contract(xlm).call(
+          "approve",
+          Address.fromString(owner).toScVal(),
+          Address.fromString(spender).toScVal(),
+          nativeToScVal(amounts[i] ?? 1n, { type: "i128" }),
+          nativeToScVal(sequence + 100_000, { type: "u32" }),
+        ),
+        sign,
+      );
+    }
+    step("Adding an extra signing key…");
+    await submit(owner, Operation.setOptions({ signer: { ed25519PublicKey: helper, weight: 1 } }), sign);
+  }
+
   /** Runs a contract call without submitting it, to see which permissions it would ask for. */
   async function simulateAuth(tx: Transaction): Promise<Authorization[]> {
     const sim = await withRetry(() => server.simulateTransaction(tx));
@@ -208,6 +235,7 @@ export function createChain(network: Network) {
     revokeApprovals,
     removeSigner,
     simulateAuth,
+    setUpPractice,
   };
 }
 

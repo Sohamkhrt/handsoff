@@ -31,15 +31,6 @@ export function assetRisk(power: AssetPower): Risk {
   return { level: "low", reason: "The issuer can freeze this" };
 }
 
-const SECONDS_PER_LEDGER = 5;
-
-/** Rough time left on an approval, from its expiry ledger. */
-export function expiresIn(liveUntil: number, latestLedger: number): string {
-  const days = Math.floor(((liveUntil - latestLedger) * SECONDS_PER_LEDGER) / 86_400);
-  if (days < 1) return "expires within a day";
-  return `expires in about ${days} ${days === 1 ? "day" : "days"}`;
-}
-
 /**
  * One line telling the owner what to deal with first. Only signers and approvals
  * can be removed, so asset powers are never what to "fix".

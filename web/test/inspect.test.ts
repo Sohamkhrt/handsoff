@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Account, Asset, Keypair, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import { exampleTransaction } from "../src/lib/example.ts";
+import { airdropScam, exampleTransaction, safeExample, takeoverScam } from "../src/lib/example.ts";
 import { assertOnlyRevokes, MAX_FEE } from "../src/lib/guard.ts";
 import { inspect } from "../src/lib/inspect.ts";
 import { decodeAuth, type Invocation } from "../src/lib/invocation.ts";
@@ -67,4 +67,17 @@ test("guard refuses anything more than the chosen revoke", () => {
   for (const call of bad) assert.throws(() => assertOnlyRevokes([{ call }], revoke, 1000n), /Stopped/);
   assert.throws(() => assertOnlyRevokes([{ signer: owner, call: zero }], revoke, 1000n), /second signature/);
   assert.throws(() => assertOnlyRevokes([{ call: zero }], revoke, MAX_FEE + 1n), /fee/);
+});
+
+test("the sample scams are flagged and the sample revoke is not", async () => {
+  const run = async (build: typeof airdropScam) => {
+    const tx = build(owner, Networks.TESTNET);
+    const op = tx.operations[0]!;
+    return inspect(tx, op.type === "invokeHostFunction" ? decodeAuth(op.auth ?? []) : [], token);
+  };
+  const scam = await run(airdropScam);
+  assert.ok(scam.some((f) => f.level === "high" && /inside another call/.test(f.detail)));
+  assert.equal(scam.find((f) => f.plain)?.plain, "This lets them take all your DEMO.");
+  assert.equal((await run(takeoverScam))[0]?.level, "high");
+  assert.equal((await run(safeExample))[0]?.level, "low");
 });
