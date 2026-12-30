@@ -4,82 +4,83 @@
 
 Apps ask for token approvals, wallets gain extra signing keys, and some assets
 can be frozen or taken back by their issuer. Most people cannot see any of this.
-HandsOff shows it on one screen for any mainnet or testnet account, ranks what
-to deal with first, and on testnet lets the owner remove approvals and signers.
+HandsOff shows it on one screen, says what to deal with first, and on testnet
+lets the owner remove it.
 
-For anyone who has tried a Stellar app and wants to know what it can still do.
+**Live:** https://handsoff-weld.vercel.app · **Demo video:** [docs/demo.mp4](docs/demo.mp4)
+No wallet is needed: press **Try an example**, or make a practice wallet in the page and revoke for real.
 
-**Live demo:** https://handsoff-weld.vercel.app. Press **Try an example account**, or paste any
-address. No wallet is needed to look.
+![A checked account with its safety score](docs/img/result.png)
 
-## What it shows
+| | |
+|---|---|
+| ![Home](docs/img/home.png) | ![Account health](docs/img/health.png) |
+| ![The preview shown before signing](docs/img/preview.png) | ![Warning on a scam transaction](docs/img/alarm.png) |
 
-| | Source | Can you remove it? |
-|---|---|---|
-| Token approvals (SEP-41 allowances) | `approve` events, a list of known apps, and apps you add, each confirmed with `allowance()` | Yes, up to 10 in one transaction |
-| Extra signing keys | Horizon account signers | Yes |
-| Issuer freeze and clawback powers | Issuer account flags and your trustlines | No, they belong to the asset |
+## Find risks
 
-## What else it does
+| What | How |
+|---|---|
+| Token approvals (SEP-41 allowances) | Recent events, the account's own transaction history (including approvals nested in other calls), a list of known apps and manual entry. Each is confirmed with `allowance()` |
+| Extra signing keys, thresholds, who can act alone | Horizon account settings |
+| Smart wallet (`C…`) rules | OpenZeppelin smart account context rules |
+| Issuer freeze and clawback powers, home domain check | Issuer flags and `stellar.toml` |
+| Assets imitating well-known ones (mainnet) | Name and issuer comparison |
+| Open offers, waiting payments, XLM held in reserves | Horizon |
+| Address poisoning | Tiny payments from addresses resembling ones you pay |
 
-- **Says what to fix first.** Each permission is marked high, medium or low by
-  fixed rules in `web/src/lib/risk.ts`: a key that can sign alone or an approval
-  with no limit is high. Approvals seen recently also show when they expire.
-- **Checks mainnet, read only.** Nothing is signed or sent on mainnet.
-- **Shareable results.** The page address holds the network and account, so a
-  link opens the same check.
+A fixed-rule score (`web/src/lib/score.ts`), a plain list of what to do next, the
+history of permission changes, and a tab saying what was and was not checked.
 
-## Seeing the result
+## Fix them
 
-- A safety score, gauge and verdict stamp, and the page tinted red, amber or
-  green. Your wallet is drawn with everything that can reach it circling round.
-- A replay of the worst case, expiry countdowns, filters and sorting.
-- **No wallet needed to try revoking:** "make a practice wallet" creates a
-  throwaway testnet account in the browser, with approvals and an extra key you
-  can remove for real. Its key stays in the tab.
-- Fix everything risky in one go, with a list to untick from and a receipt for
-  each transaction.
-- Take it with you: score card image, clean-wallet badge, copied report, and a
-  note of what changed since your last check (kept in your browser only).
-- A short tour, plain explanations of the jargon, and a three-question quiz.
-  Sounds are off unless you turn them on, and motion follows your system setting.
+On testnet, for the connected wallet: revoke approvals (up to 10 in one
+transaction), lower or re-date an approval, remove signing keys, cancel offers
+and remove empty trustlines. Each change is shown with its fee before the wallet
+is asked. A "wallet at risk" page gives the steps in order.
 
-The score is a fixed set of rules in `web/src/lib/score.ts`, not a security rating.
+## Stop it happening
 
-## Check before you sign
+- **Before you sign:** check a transaction, a recipient (look-alikes, memo
+  required, brand new account) or a website (imitations, StellarExpert's blocked list).
+- **Watchlist:** several wallets, what changed since last time, and notifications
+  while the page is open.
+- **Calendar reminders** for long-lived approvals.
+- **Browser extension** that warns when a page asks Freighter to sign something risky ([extension/](extension/)).
 
-Paste the transaction an app wants you to sign (base64 XDR) and HandsOff says in
-plain words what it gives away: spending approvals, including ones nested inside
-another call, transfers, new signing keys and account merges. If the transaction
-has no permissions attached yet, it asks the network for a trial run first.
-Nothing is signed or sent. Try the built-in risky example.
+## Use it elsewhere
 
-It explains what a transaction asks for. It cannot say whether an app is honest.
+- API: `GET /api/check?network=testnet&address=G…` (`&full=1` includes the known-app list)
+- Widget: `<iframe src="https://handsoff-weld.vercel.app/embed.html?network=testnet&address=G…">`
+- Command line: `cd web && npm run check -- G… --network testnet`
+- [directory.json](web/public/directory.json): known app contracts (with sources) and official sites. Additions by pull request.
 
-## Safety when revoking
+Also: English and Hindi, keyboard and screen reader support, a motion switch,
+installable as an app, CSV export and print to PDF.
 
-A token contract writes its own `approve`, so before the wallet is asked to sign,
-`web/src/lib/guard.ts` checks that the signature would authorize nothing but
-setting the chosen approvals to zero, at a fee under 2 XLM. Otherwise it stops.
+## Safety when signing
 
-## Mainnet revoke (off by default)
+A token contract writes its own `approve`, so before the wallet is asked,
+`web/src/lib/guard.ts` checks that the signature would authorize nothing but the
+change shown: zero for a revoke, the exact amount and end date otherwise, at a
+fee under 2 XLM.
 
-Revoking on mainnet calls the token's own `approve` with zero, one approval per
-transaction, so no contract of ours is deployed there. It has been built and run
-up to the signature, but never signed with a real wallet, so the public site keeps
-it off. To try it, build with `VITE_MAINNET_REVOKE=true`.
+## Mainnet changes (off by default)
+
+Mainnet is read only on the public site. Changing things there has been built and
+run up to the signature, but never signed with a real wallet. To try it, build
+with `VITE_MAINNET_REVOKE=true`.
 
 ## Limits, stated plainly
 
-- **Older approvals can be missed.** Stellar RPC keeps events for about 7 days,
-  and an approval can last about 6 months. Older ones are found only if the
-  (token, app) pair is in the known list (`web/public/known-grants*.json`), or
-  you add it by hand. The mainnet list is still short (about 100 pairs, against
-  about 2,400 on testnet).
-- **Changes are testnet only** on the public site. Nothing here is audited.
-- **Risk levels are simple rules,** not a judgement about whether an app is safe.
-- **Classic (`G…`) accounts only.** Smart wallet (`C…`) signers and policies are
-  not read yet.
+- An approval can be missed if someone else submitted it for you more than about
+  7 days ago and the app is not on the known list. History reading stops after
+  1,000 operations and public servers may not keep everything.
+- Alerts work only while the watchlist page is open. There is no server watching.
+- The extension is not in a store, sees only Freighter requests and cannot block them.
+- Phone wallets through WalletConnect need a project id (`VITE_WALLETCONNECT_ID`), not set on the public site.
+- Hindi was machine-written and has not been reviewed. Downloaded reports are in English.
+- Risk levels are simple rules. Nothing here is audited.
 
 ## Deployed contract (testnet)
 
